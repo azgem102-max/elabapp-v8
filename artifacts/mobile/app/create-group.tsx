@@ -1,0 +1,486 @@
+import { useApp, SportType } from "@/context/AppContext";
+import { useColors } from "@/hooks/useColors";
+import { neu, BG } from "@/constants/neu";
+import themeColors from "@/constants/colors";
+import { typography } from "@/constants/typography";
+import { SportGradientButton } from "@/components/SportGradientButton";
+import { GlassScreenHeader } from "@/components/glass/GlassScreenHeader";
+import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
+import React, { useRef, useState } from "react";
+import {
+  Animated,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
+
+type SportOption = {
+  key: SportType;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  color: string;
+  gradientStart: string;
+  gradientEnd: string;
+  bgLight: string;
+};
+
+const _c = themeColors.light;
+const SPORT_OPTIONS: SportOption[] = [
+  {
+    key: "football",
+    label: "كرة القدم",
+    icon: "football-outline",
+    color: _c.football,
+    gradientStart: _c.football,
+    gradientEnd: _c.primaryLight,
+    bgLight: _c.footballContainer,
+  },
+  {
+    key: "padel",
+    label: "بادل",
+    icon: "tennisball-outline",
+    color: _c.padel,
+    gradientStart: _c.padel,
+    gradientEnd: _c.padelLight,
+    bgLight: _c.padelContainer,
+  },
+  {
+    key: "tennis",
+    label: "تنس",
+    icon: "tennisball",
+    color: _c.tennis,
+    gradientStart: _c.tennis,
+    gradientEnd: _c.tennisLight,
+    bgLight: _c.tennisContainer,
+  },
+];
+
+const SPORT_INDICES: Record<SportType, number> = { football: 0, padel: 1, tennis: 2 };
+
+function validateName(val: string): string {
+  if (!val.trim()) return "أدخل اسم المجموعة";
+  if (val.trim().length < 3) return "اسم المجموعة يجب أن يكون 3 أحرف على الأقل";
+  return "";
+}
+
+function validateDescription(val: string): string {
+  if (!val.trim()) return "أدخل وصفاً للمجموعة";
+  if (val.trim().length < 10) return "الوصف يجب أن يكون 10 أحرف على الأقل";
+  return "";
+}
+
+export default function CreateGroupScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { createGroup, user } = useApp();
+  const [name, setName] = useState("");
+  const [nameTouched, setNameTouched] = useState(false);
+  const [nameFocused, setNameFocused] = useState(false);
+  const [description, setDescription] = useState("");
+  const [descTouched, setDescTouched] = useState(false);
+  const [descFocused, setDescFocused] = useState(false);
+  const [sport, setSport] = useState<SportType>("football");
+  const [isPublic, setIsPublic] = useState(true);
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const botPad = Platform.OS === "web" ? 34 : insets.bottom;
+
+  const sportOpt = SPORT_OPTIONS.find((s) => s.key === sport)!;
+
+  const nameError = nameTouched ? validateName(name) : "";
+  const descError = descTouched ? validateDescription(description) : "";
+
+  const sportAnim = useRef(new Animated.Value(0)).current;
+
+  const cardScales = useRef(
+    Object.fromEntries(SPORT_OPTIONS.map((s) => [s.key, new Animated.Value(s.key === "football" ? 1 : 0.97)])) as Record<SportType, Animated.Value>
+  ).current;
+
+  const animatedAccentBg = sportAnim.interpolate({
+    inputRange: [0, 1, 2],
+    outputRange: [SPORT_OPTIONS[0].bgLight, SPORT_OPTIONS[1].bgLight, SPORT_OPTIONS[2].bgLight],
+  });
+
+  const animatedToggleBg = sportAnim.interpolate({
+    inputRange: [0, 1, 2],
+    outputRange: [SPORT_OPTIONS[0].bgLight + "60", SPORT_OPTIONS[1].bgLight + "60", SPORT_OPTIONS[2].bgLight + "60"],
+  });
+
+  function handleSelectSport(key: SportType) {
+    if (key === sport) return;
+    Haptics.selectionAsync();
+    const idx = SPORT_INDICES[key];
+    Animated.timing(sportAnim, {
+      toValue: idx,
+      duration: 300,
+      useNativeDriver: false,
+    }).start();
+    SPORT_OPTIONS.forEach((s) => {
+      Animated.spring(cardScales[s.key], {
+        toValue: s.key === key ? 1 : 0.97,
+        useNativeDriver: true,
+        friction: 7,
+        tension: 120,
+      }).start();
+    });
+    setSport(key);
+  }
+
+  function validateAll(): boolean {
+    setNameTouched(true);
+    setDescTouched(true);
+    return !validateName(name) && !validateDescription(description);
+  }
+
+  async function handleCreate() {
+    if (!validateAll() || submitting) return;
+    setSubmitError("");
+    setSubmitting(true);
+    try {
+      const newGroupId = await createGroup({
+        name: name.trim(),
+        sport,
+        description: description.trim(),
+        memberCount: 1,
+        adminId: user?.id ?? "currentUser",
+        adminName: user?.nickname ?? "مجهول",
+        isPublic,
+        nextMatch: null,
+      });
+      if (!newGroupId) {
+        setSubmitError("حدث خطأ أثناء إنشاء المجموعة، يرجى المحاولة مرة أخرى");
+        return;
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      router.replace(`/group-detail?id=${newGroupId}` as Parameters<typeof router.replace>[0]);
+    } catch {
+      setSubmitError("فشل إنشاء المجموعة، تحقق من اتصالك بالإنترنت");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: "transparent" }]}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <GlassScreenHeader style={{ paddingTop: topPad + 8, paddingBottom: 8 }}>
+        <View style={styles.header}>
+          <View style={{ width: 40 }} />
+          <Text style={[typography.displayMd, styles.title, { color: colors.onSurface }]}>مجموعة جديدة</Text>
+          <Pressable
+            onPress={() => router.back()}
+            style={[styles.backBtn, neu.raisedSm, { backgroundColor: BG }]}
+          >
+            <Ionicons name="chevron-forward" size={22} color={colors.onSurface} />
+          </Pressable>
+        </View>
+      </GlassScreenHeader>
+
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: botPad + 24 }]}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Sport Selector */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionLabel, { color: colors.onSurface }]}>اختر الرياضة</Text>
+          <View style={styles.sportCardsRow}>
+            {SPORT_OPTIONS.map((s) => {
+              const selected = sport === s.key;
+              return (
+                <Animated.View
+                  key={s.key}
+                  style={[styles.sportCardWrapper, { transform: [{ scale: cardScales[s.key] }] }]}
+                >
+                  <Pressable
+                    onPress={() => handleSelectSport(s.key)}
+                    style={[styles.sportCard, neu.raisedSm]}
+                  >
+                    {selected ? (
+                      <LinearGradient
+                        colors={[s.gradientStart, s.gradientEnd]}
+                        style={styles.sportCardFill}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                      >
+                        <View style={styles.sportCardSelectedCheck}>
+                          <Ionicons name="checkmark-circle" size={14} color="#fff" />
+                        </View>
+                        <View style={styles.sportIconCircleSelected}>
+                          <Ionicons name={s.icon} size={28} color="#fff" />
+                        </View>
+                        <Text style={styles.sportCardLabelSelected}>{s.label}</Text>
+                      </LinearGradient>
+                    ) : (
+                      <View style={[styles.sportCardFill, { backgroundColor: s.bgLight }]}>
+                        <View style={[styles.sportIconCircle, { backgroundColor: "#fff" }]}>
+                          <Ionicons name={s.icon} size={26} color={s.color} />
+                        </View>
+                        <Text style={[styles.sportCardLabel, { color: s.color }]}>{s.label}</Text>
+                      </View>
+                    )}
+                  </Pressable>
+                </Animated.View>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* Group Name Input */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionLabel, { color: colors.onSurface }]}>اسم المجموعة</Text>
+          <Animated.View
+            style={[
+              styles.softInputWrap,
+              {
+                borderBottomColor: nameFocused ? sportOpt.color : (nameError ? colors.destructive : colors.mutedForeground + "40"),
+                borderBottomWidth: nameFocused ? 2 : 1,
+                backgroundColor: nameFocused ? animatedAccentBg : "transparent",
+              },
+            ]}
+          >
+            <TextInput
+              style={[styles.softInput, { color: colors.onSurface, fontFamily: "Cairo_600SemiBold" }]}
+              value={name}
+              onChangeText={(t) => {
+                setName(t);
+                setNameTouched(true);
+              }}
+              onFocus={() => setNameFocused(true)}
+              onBlur={() => {
+                setNameFocused(false);
+                setNameTouched(true);
+              }}
+              placeholder="مثال: فرسان الملعب، أبطال البادل..."
+              placeholderTextColor={colors.mutedForeground}
+              textAlign="right"
+              maxLength={40}
+            />
+            {nameFocused && (
+              <Ionicons name="create-outline" size={18} color={sportOpt.color} style={styles.inputIcon} />
+            )}
+          </Animated.View>
+          {nameError ? (
+            <View style={styles.errorRow}>
+              <Ionicons name="alert-circle-outline" size={13} color={colors.destructive} />
+              <Text style={[styles.errorText, { color: colors.destructive }]}>{nameError}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {/* Description Input */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionLabel, { color: colors.onSurface }]}>وصف المجموعة</Text>
+          <Animated.View
+            style={[
+              styles.softTextareaWrap,
+              {
+                borderBottomColor: descFocused ? sportOpt.color : (descError ? colors.destructive : colors.mutedForeground + "40"),
+                borderBottomWidth: descFocused ? 2 : 1,
+                backgroundColor: descFocused ? animatedAccentBg : "transparent",
+              },
+            ]}
+          >
+            <TextInput
+              style={[styles.softTextarea, { color: colors.onSurface, fontFamily: "Cairo_400Regular" }]}
+              value={description}
+              onChangeText={(t) => {
+                setDescription(t);
+                setDescTouched(true);
+              }}
+              onFocus={() => setDescFocused(true)}
+              onBlur={() => {
+                setDescFocused(false);
+                setDescTouched(true);
+              }}
+              placeholder="عرّف بمجموعتك، من ترحب بهم، وما هدفكم..."
+              placeholderTextColor={colors.mutedForeground}
+              textAlign="right"
+              multiline
+              numberOfLines={4}
+              maxLength={200}
+              textAlignVertical="top"
+            />
+          </Animated.View>
+          {descError ? (
+            <View style={styles.errorRow}>
+              <Ionicons name="alert-circle-outline" size={13} color={colors.destructive} />
+              <Text style={[styles.errorText, { color: colors.destructive }]}>{descError}</Text>
+            </View>
+          ) : null}
+          <Text style={[styles.charCount, { color: colors.mutedForeground }]}>
+            {description.length}/200
+          </Text>
+        </View>
+
+        {/* Public/Private Toggle */}
+        <Animated.View style={[styles.toggleCard, neu.raisedSm, { backgroundColor: BG }]}>
+          <View style={styles.toggleHeader}>
+            <View style={styles.toggleTextGroup}>
+              <Text style={[styles.toggleTitle, { color: colors.onSurface }]}>
+                {isPublic ? "مجموعة عامة" : "مجموعة خاصة"}
+              </Text>
+              <Text style={[styles.toggleSub, { color: colors.mutedForeground }]}>
+                {isPublic
+                  ? "يمكن لأي لاعب اكتشافها والانضمام إليها"
+                  : "تُدعى الأعضاء فقط من قِبل المشرف"}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                setIsPublic((p) => !p);
+              }}
+              style={[
+                styles.pillToggle,
+                { backgroundColor: isPublic ? sportOpt.color : colors.muted },
+              ]}
+            >
+              <View
+                style={[
+                  styles.pillThumb,
+                  { alignSelf: isPublic ? "flex-end" : "flex-start" },
+                ]}
+              />
+            </Pressable>
+          </View>
+          <Animated.View style={[styles.toggleInfoRow, { backgroundColor: animatedToggleBg, borderRadius: 12 }]}>
+            <Ionicons
+              name={isPublic ? "globe-outline" : "lock-closed-outline"}
+              size={16}
+              color={isPublic ? sportOpt.color : colors.mutedForeground}
+            />
+            <Text style={[styles.toggleInfoText, { color: isPublic ? sportOpt.color : colors.mutedForeground }]}>
+              {isPublic
+                ? "المجموعات العامة تظهر في نتائج البحث وتجذب لاعبين جدد"
+                : "المجموعات الخاصة لا تظهر في البحث — فقط من تدعوهم يمكنهم الرؤية"}
+            </Text>
+          </Animated.View>
+        </Animated.View>
+
+        {/* Submit error */}
+        {submitError ? (
+          <View style={styles.errorRow}>
+            <Ionicons name="alert-circle-outline" size={14} color={colors.destructive} />
+            <Text style={[styles.errorText, { color: colors.destructive }]}>{submitError}</Text>
+          </View>
+        ) : null}
+
+        {/* Submit Button */}
+        <SportGradientButton
+          label="إنشاء المجموعة"
+          gradientStart={sportOpt.gradientStart}
+          gradientEnd={sportOpt.gradientEnd}
+          onPress={handleCreate}
+          loading={submitting}
+          disabled={submitting}
+        />
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+  },
+  title: { textAlign: "center" },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scroll: { paddingHorizontal: 20, gap: 22 },
+  section: { gap: 8 },
+  sectionLabel: { fontSize: 14, fontFamily: "Cairo_700Bold", textAlign: "right" },
+
+  /* Sport Cards */
+  sportCardsRow: { flexDirection: "row", gap: 10 },
+  sportCardWrapper: { flex: 1 },
+  sportCard: { borderRadius: 18, overflow: "hidden", height: 105 },
+  sportCardFill: { flex: 1, alignItems: "center", justifyContent: "center", gap: 6, paddingTop: 10 },
+  sportCardSelectedCheck: { position: "absolute", top: 8, left: 8 },
+  sportIconCircleSelected: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "rgba(255,255,255,0.25)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sportIconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sportCardLabel: { fontSize: 12, fontFamily: "Cairo_700Bold" },
+  sportCardLabelSelected: { fontSize: 12, fontFamily: "Cairo_700Bold", color: "#fff" },
+
+  /* Soft Focus Inputs */
+  softInputWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderBottomWidth: 1,
+  },
+  softInput: { flex: 1, fontSize: 16, paddingVertical: 10, textAlign: "right" },
+  inputIcon: { marginLeft: 4 },
+  softTextareaWrap: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderBottomWidth: 1,
+  },
+  softTextarea: { fontSize: 15, minHeight: 100, paddingVertical: 10, textAlign: "right" },
+  charCount: { fontSize: 11, fontFamily: "Cairo_400Regular", textAlign: "left" },
+
+  /* Error */
+  errorRow: { flexDirection: "row", alignItems: "center", gap: 4, justifyContent: "flex-end" },
+  errorText: { fontSize: 12, fontFamily: "Cairo_400Regular", textAlign: "right" },
+
+  /* Toggle Card */
+  toggleCard: { borderRadius: 20, padding: 16, gap: 12 },
+  toggleHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  toggleTextGroup: { flex: 1, alignItems: "flex-end", gap: 2 },
+  toggleTitle: { fontSize: 15, fontFamily: "Cairo_700Bold", textAlign: "right" },
+  toggleSub: { fontSize: 12, fontFamily: "Cairo_400Regular", textAlign: "right" },
+  pillToggle: {
+    width: 52,
+    height: 30,
+    borderRadius: 15,
+    padding: 3,
+    justifyContent: "center",
+  },
+  pillThumb: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: "#fff",
+  },
+  toggleInfoRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, padding: 10 },
+  toggleInfoText: { flex: 1, fontSize: 12, fontFamily: "Cairo_400Regular", textAlign: "right" },
+});

@@ -1,0 +1,741 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.2.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: matches
+    description: Match operations
+  - name: groups
+    description: Group operations
+  - name: auth
+    description: Authentication operations
+  - name: users
+    description: User operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /matches:
+    get:
+      operationId: listMatches
+      tags: [matches]
+      summary: List public matches
+      description: Returns a list of public upcoming matches
+      responses:
+        "200":
+          description: List of matches
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatchListResponse"
+    post:
+      operationId: createMatch
+      tags: [matches]
+      summary: Create a match
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMatchRequest"
+      responses:
+        "201":
+          description: Created match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatchResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /matches/{id}/join:
+    post:
+      operationId: joinMatch
+      tags: [matches]
+      summary: Join a match
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Joined successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Match not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict (already joined, full, or scheduling conflict)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /matches/{id}/leave:
+    post:
+      operationId: leaveMatch
+      tags: [matches]
+      summary: Leave a match
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Left successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Organizer cannot leave
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /matches/{id}/attendance:
+    put:
+      operationId: updateAttendance
+      tags: [matches]
+      summary: Update player attendance (organizer only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AttendanceRequest"
+      responses:
+        "200":
+          description: Updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Organizer only
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /matches/{id}/payment:
+    put:
+      operationId: updatePayment
+      tags: [matches]
+      summary: Update player payment status (organizer only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentRequest"
+      responses:
+        "200":
+          description: Updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Organizer only
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /matches/{id}/rate:
+    post:
+      operationId: ratePlayer
+      tags: [matches]
+      summary: Rate a player after match (participants only, after match ends)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RatePlayerRequest"
+      responses:
+        "200":
+          description: Rated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Not a participant or match not finished
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /groups:
+    get:
+      operationId: listGroups
+      tags: [groups]
+      summary: List groups
+      description: Returns a list of public groups
+      responses:
+        "200":
+          description: List of groups
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupListResponse"
+    post:
+      operationId: createGroup
+      tags: [groups]
+      summary: Create a group
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGroupRequest"
+      responses:
+        "201":
+          description: Created group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /groups/{id}/join:
+    post:
+      operationId: joinGroup
+      tags: [groups]
+      summary: Join a group
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Joined successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Group not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Already a member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /groups/{id}/leave:
+    post:
+      operationId: leaveGroup
+      tags: [groups]
+      summary: Leave a group
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Left successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Admin cannot leave
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user profile with reliability score
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /auth/request-otp:
+    post:
+      operationId: requestOtp
+      tags: [auth]
+      summary: Request OTP
+      description: Sends an OTP to the given phone number (SMS via Twilio in production, console log in dev)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestOtpRequest"
+      responses:
+        "200":
+          description: OTP sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtpRequestResponse"
+  /auth/verify-otp:
+    post:
+      operationId: verifyOtp
+      tags: [auth]
+      summary: Verify OTP
+      description: Verifies the OTP and returns a JWT token. Creates the user account if first login.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyOtpRequest"
+      responses:
+        "200":
+          description: OTP verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtpVerifyResponse"
+        "401":
+          description: Invalid OTP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+        version:
+          type: string
+      required:
+        - status
+        - version
+    MatchSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        sport:
+          type: string
+          enum: [football, padel, tennis]
+        date:
+          type: string
+        time:
+          type: string
+        venue:
+          type: string
+        location:
+          type: string
+        maxPlayers:
+          type: integer
+        cost:
+          type: number
+        isPublic:
+          type: boolean
+        organizerId:
+          type: string
+        organizerName:
+          type: string
+        organizerReliability:
+          type: number
+          nullable: true
+        playerCount:
+          type: integer
+        status:
+          type: string
+          enum: [upcoming, today, completed]
+        sessionType:
+          type: string
+          enum: [match, training]
+      required:
+        - id
+        - title
+        - sport
+        - date
+        - time
+        - venue
+        - location
+        - maxPlayers
+        - cost
+        - isPublic
+        - organizerId
+        - organizerName
+        - playerCount
+        - status
+        - sessionType
+    MatchListResponse:
+      type: object
+      properties:
+        matches:
+          type: array
+          items:
+            $ref: "#/components/schemas/MatchSummary"
+      required:
+        - matches
+    MatchResponse:
+      type: object
+      properties:
+        match:
+          $ref: "#/components/schemas/MatchSummary"
+      required:
+        - match
+    CreateMatchRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        sport:
+          type: string
+        date:
+          type: string
+        time:
+          type: string
+        venue:
+          type: string
+        location:
+          type: string
+        maxPlayers:
+          type: integer
+        cost:
+          type: number
+        isPublic:
+          type: boolean
+        sessionType:
+          type: string
+      required:
+        - title
+        - sport
+        - date
+        - time
+        - venue
+        - maxPlayers
+        - cost
+        - isPublic
+    GroupSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        sport:
+          type: string
+          enum: [football, padel, tennis]
+        description:
+          type: string
+        memberCount:
+          type: integer
+        adminId:
+          type: string
+        adminName:
+          type: string
+        isPublic:
+          type: boolean
+        nextMatch:
+          type: string
+          nullable: true
+      required:
+        - id
+        - name
+        - sport
+        - description
+        - memberCount
+        - adminId
+        - adminName
+        - isPublic
+    GroupListResponse:
+      type: object
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/GroupSummary"
+      required:
+        - groups
+    GroupResponse:
+      type: object
+      properties:
+        group:
+          $ref: "#/components/schemas/GroupSummary"
+      required:
+        - group
+    CreateGroupRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        sport:
+          type: string
+        description:
+          type: string
+        isPublic:
+          type: boolean
+      required:
+        - name
+        - sport
+    AttendanceRequest:
+      type: object
+      properties:
+        userId:
+          type: string
+        attended:
+          type: boolean
+      required:
+        - userId
+        - attended
+    PaymentRequest:
+      type: object
+      properties:
+        userId:
+          type: string
+        paid:
+          type: boolean
+      required:
+        - userId
+        - paid
+    RatePlayerRequest:
+      type: object
+      properties:
+        userId:
+          type: string
+        score:
+          type: integer
+          minimum: 1
+          maximum: 5
+      required:
+        - userId
+        - score
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: string
+        phone:
+          type: string
+        name:
+          type: string
+          nullable: true
+        avatarUrl:
+          type: string
+          nullable: true
+        reliability:
+          type: number
+          nullable: true
+        matchCount:
+          type: integer
+        attendedCount:
+          type: integer
+      required:
+        - id
+        - phone
+        - matchCount
+        - attendedCount
+    UserResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        user:
+          $ref: "#/components/schemas/UserProfile"
+      required:
+        - success
+        - user
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
+    RequestOtpRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+      required:
+        - phone
+    OtpRequestResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
+    VerifyOtpRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+        otp:
+          type: string
+      required:
+        - phone
+        - otp
+    OtpVerifyResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        token:
+          type: string
+        userId:
+          type: string
+      required:
+        - success
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        error:
+          type: string
+      required:
+        - success
+        - error

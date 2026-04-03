@@ -1,0 +1,58 @@
+{
+  "expo": {
+    "name": "العب",
+    "slug": "mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "mobile",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "backgroundColor": "#F5F5DC",
+    "splash": {
+      "image": "./assets/images/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F5F5DC"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.elab.sports",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "نحتاج إلى موقعك لعرض الملاعب والمباريات القريبة منك.",
+        "NSLocationAlwaysUsageDescription": "نحتاج إلى موقعك لعرض الملاعب والمباريات القريبة منك."
+      }
+    },
+    "android": {
+      "package": "com.elab.sports",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#F5F5DC"
+      }
+    },
+    "web": {
+      "favicon": "./assets/images/icon.png"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "origin": "https://replit.com/"
+        }
+      ],
+      "expo-font",
+      "expo-web-browser",
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "نحتاج إلى موقعك لعرض الملاعب والمباريات القريبة منك.",
+          "locationAlwaysPermission": "نحتاج إلى موقعك لعرض الملاعب والمباريات القريبة منك."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

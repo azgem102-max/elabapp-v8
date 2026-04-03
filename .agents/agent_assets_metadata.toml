@@ -1,0 +1,14 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "NliGeAc8k0EfMN76yEULO"
+uri = "file://artifacts/mobile/assets/images/icon.png"
+type = "image"
+title = "elab sports app icon"
+
+[[generated]]
+id = "X3O0HIOsEVjE2bo8imv5G"
+uri = "file://artifacts/mobile/assets/images/hero-sports.png"
+type = "image"
+title = "sports hero illustration"
