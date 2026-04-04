@@ -155,11 +155,23 @@ export default function ProfileScreen() {
     .sort((a, b) => b.date.getTime() - a.date.getTime())
     .slice(0, 5);
 
+  const organizedMatches = matches.filter((m) => m.organizerId === user.id);
+  const totalOrganized = organizedMatches.length;
+  const avgAttendance = totalOrganized > 0
+    ? Math.round(organizedMatches.reduce((sum, m) => {
+        const present = m.players.filter((p) => p.attendance === "present").length;
+        return sum + (m.players.length > 0 ? (present / m.players.length) * 100 : 0);
+      }, 0) / totalOrganized)
+    : 0;
+
   const relColor = reliabilityColor(user.reliability, colors);
   const relLabel = reliabilityLabel(user.reliability);
   const relValue = user.reliability ?? 0;
 
   const totalRatings = user.rating.artist + user.rating.rock + user.rating.bolt;
+  const organizerRating = totalRatings > 0
+    ? (Math.min(5, totalRatings / Math.max(1, user.matchesPlayed) * 2 + 2.5)).toFixed(1)
+    : null;
   const spiritScore = totalRatings > 0
     ? Math.min(100, Math.round((user.rating.artist / totalRatings) * 100 + user.rating.bolt * 2))
     : 50;
@@ -267,6 +279,47 @@ export default function ProfileScreen() {
           </View>
         </View>
       </View>
+
+      {totalOrganized > 0 && (
+        <View style={[styles.statsCard, neu.raised, { backgroundColor: colors.surfaceContainerLow }]}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, justifyContent: "flex-end", marginBottom: 4 }}>
+            <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>كمنظّم</Text>
+            <View style={[styles.organizerBadge, { backgroundColor: colors.primary + "18" }]}>
+              <Ionicons name="shield-checkmark-outline" size={14} color={colors.primary} />
+              <Text style={[styles.organizerBadgeText, { color: colors.primary }]}>منظّم</Text>
+            </View>
+          </View>
+          <View style={styles.statsGrid}>
+            <View style={[styles.statItem, { backgroundColor: colors.surfaceContainerHigh, borderRadius: 18 }]}>
+              <Ionicons name="calendar-outline" size={22} color={colors.primary} />
+              <Text style={[styles.statNum, { color: colors.onSurface }]}>{totalOrganized}</Text>
+              <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>نظّمها</Text>
+            </View>
+            <View style={[styles.statItem, { backgroundColor: colors.surfaceContainerHigh, borderRadius: 18 }]}>
+              <Ionicons name="people-outline" size={22} color={colors.secondary} />
+              <Text style={[styles.statNum, { color: colors.onSurface }]}>{avgAttendance > 0 ? `${avgAttendance}%` : "—"}</Text>
+              <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>متوسط الحضور</Text>
+            </View>
+            <View style={[styles.statItem, { backgroundColor: colors.surfaceContainerHigh, borderRadius: 18 }]}>
+              <Ionicons name="star-outline" size={22} color="#F59E0B" />
+              <Text style={[styles.statNum, { color: colors.onSurface }]}>{organizerRating ?? "—"}</Text>
+              <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>تقييم المنظّم</Text>
+            </View>
+          </View>
+          {organizedMatches.length > 0 && (
+            <Pressable
+              style={[styles.viewOrgMatchesBtn, { backgroundColor: colors.primary + "12" }]}
+              onPress={() => {
+                const latest = organizedMatches.sort((a, b) => b.date.getTime() - a.date.getTime())[0];
+                if (latest) router.push({ pathname: "/manage-match", params: { id: latest.id } });
+              }}
+            >
+              <Text style={[styles.viewOrgMatchesBtnText, { color: colors.primary }]}>إدارة آخر مباراة</Text>
+              <Ionicons name="chevron-back" size={16} color={colors.primary} />
+            </Pressable>
+          )}
+        </View>
+      )}
 
       <View style={[styles.section, neu.raised, { backgroundColor: colors.surfaceContainerLow }]}>
         <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>مهاراتك الرياضية</Text>
@@ -459,6 +512,11 @@ const styles = StyleSheet.create({
   logoutBtnPressed: { opacity: 0.7 },
   logoutText: { fontSize: 15, fontFamily: "Cairo_600SemiBold" },
   logoutTextUnderline: { textDecorationLine: "underline" },
+
+  organizerBadge: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
+  organizerBadgeText: { fontSize: 12, fontFamily: "Cairo_700Bold" },
+  viewOrgMatchesBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, borderRadius: 16, marginTop: 4 },
+  viewOrgMatchesBtnText: { fontSize: 14, fontFamily: "Cairo_700Bold" },
 
   matchHistoryRow: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 16, padding: 12 },
   matchHistoryIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },

@@ -612,13 +612,18 @@ export default function MatchDetailsScreen() {
         {isOrganizer && match.status !== "completed" && (
           <>
             <Pressable
-              style={[styles.footerBtn, styles.footerBtnLeave, { backgroundColor: colors.surfaceContainerLow, marginBottom: 8 }]}
-              onPress={() => router.push({ pathname: "/edit-match", params: { id: match.id } })}
+              style={[styles.footerBtn, { overflow: "hidden", marginBottom: 8 }]}
+              onPress={() => router.push({ pathname: "/manage-match", params: { id: match.id } })}
             >
-              <View style={styles.footerBtnGradient}>
-                <Ionicons name="create-outline" size={20} color={colors.primary} />
-                <Text style={[styles.footerBtnText, { color: colors.primary }]}>تعديل {sessionLabel}</Text>
-              </View>
+              <LinearGradient
+                colors={[sc, sc + "CC"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.footerBtnGradient}
+              >
+                <Ionicons name="shield-checkmark-outline" size={20} color="#fff" />
+                <Text style={[styles.footerBtnText, { color: "#fff" }]}>إدارة {sessionLabel}</Text>
+              </LinearGradient>
             </Pressable>
             <Pressable
               style={[styles.footerBtn, styles.footerBtnLeave, { backgroundColor: colors.surfaceContainerLow, marginBottom: 8 }]}

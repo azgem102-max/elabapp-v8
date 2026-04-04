@@ -7,6 +7,7 @@ import { generateId } from "../lib/id";
 import { sendNotification } from "../lib/push";
 import type { JwtPayload } from "../lib/auth";
 import crypto from "crypto";
+import { z } from "zod";
 
 const router: IRouter = Router();
 
@@ -430,6 +431,29 @@ router.delete("/matches/:id", requireAuth, async (req: AuthRequest, res: Respons
   if (match.organizerId !== userId) {
     res.status(403).json({ success: false, error: "فقط المنظم يمكنه إلغاء المباراة" });
     return;
+  }
+
+  const players = await db.query.matchPlayersTable.findMany({
+    where: eq(matchPlayersTable.matchId, matchId),
+  });
+
+  const playerUserIds = players.map((p) => p.userId).filter((uid) => uid !== userId);
+
+  if (playerUserIds.length > 0) {
+    const playerUsers = await db.query.usersTable.findMany({
+      where: inArray(usersTable.id, playerUserIds),
+    });
+    await Promise.allSettled(
+      playerUsers.map((player) =>
+        sendNotification(
+          player.id,
+          "match",
+          "تم إلغاء المباراة",
+          `تم إلغاء مباراة "${match.title}" من قبل المنظّم`,
+          matchId
+        )
+      )
+    );
   }
 
   await db.delete(matchPlayersTable).where(eq(matchPlayersTable.matchId, matchId));
@@ -949,41 +973,38 @@ router.patch("/matches/:id", requireAuth, async (req: AuthRequest, res: Response
     return;
   }
 
-  const body = (req.body ?? {}) as {
-    title?: string;
-    venue?: string;
-    date?: string;
-    time?: string;
-    cost?: number;
-    maxPlayers?: number;
-    description?: string;
-  };
+  const updateMatchSchema = z.object({
+    title: z.string().trim().min(3, "العنوان يجب أن يكون 3 أحرف على الأقل").max(100).optional(),
+    venue: z.string().trim().min(3, "اسم الملعب يجب أن يكون 3 أحرف على الأقل").max(200).optional(),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "تنسيق التاريخ غير صحيح (YYYY-MM-DD)").optional(),
+    time: z.string().regex(/^\d{2}:\d{2}$/, "تنسيق الوقت غير صحيح (HH:MM)").optional(),
+    cost: z.number().min(0, "التكلفة يجب أن تكون 0 أو أكثر").max(100000, "التكلفة تجاوزت الحد الأقصى").optional(),
+    maxPlayers: z.number().int().min(2, "الحد الأدنى للاعبين هو 2").max(100, "الحد الأقصى للاعبين هو 100").optional(),
+    description: z.string().max(500).nullable().optional(),
+  }).strict();
+
+  const parsed = updateMatchSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    const firstError = parsed.error.errors[0];
+    res.status(400).json({ success: false, error: firstError?.message ?? "بيانات غير صحيحة" });
+    return;
+  }
+
+  const body = parsed.data;
 
   const updateData: Partial<typeof matchesTable.$inferInsert> = {};
-  if (body.title?.trim()) updateData.title = body.title.trim();
-  if (body.venue?.trim()) updateData.venue = body.venue.trim();
+  if (body.title) updateData.title = body.title;
+  if (body.venue) updateData.venue = body.venue;
   if (body.date) updateData.date = body.date;
   if (body.time) updateData.time = body.time;
-  if (body.cost !== undefined) {
-    const cost = Number(body.cost);
-    if (!isFinite(cost) || cost < 0 || cost > 100000) {
-      res.status(400).json({ success: false, error: "قيمة التكلفة غير صحيحة" });
-      return;
-    }
-    updateData.cost = cost;
-  }
+  if (body.cost !== undefined) updateData.cost = body.cost;
   if (body.maxPlayers !== undefined) {
-    const maxPlayers = Number(body.maxPlayers);
-    if (!isFinite(maxPlayers) || !Number.isInteger(maxPlayers) || maxPlayers < 2 || maxPlayers > 100) {
-      res.status(400).json({ success: false, error: "عدد اللاعبين غير صحيح (يجب أن يكون بين 2 و100)" });
-      return;
-    }
     const currentPlayerCount = await db.select().from(matchPlayersTable).where(eq(matchPlayersTable.matchId, matchId));
-    if (maxPlayers < currentPlayerCount.length) {
+    if (body.maxPlayers < currentPlayerCount.length) {
       res.status(400).json({ success: false, error: "لا يمكن تقليل العدد الأقصى إلى أقل من عدد اللاعبين المسجلين حالياً" });
       return;
     }
-    updateData.maxPlayers = maxPlayers;
+    updateData.maxPlayers = body.maxPlayers;
   }
   if (body.description !== undefined) updateData.description = body.description || null;
 
