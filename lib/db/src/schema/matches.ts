@@ -16,6 +16,7 @@ export const matchesTable = pgTable("matches", {
   sessionType: text("session_type").notNull().default("match"),
   description: text("description"),
   matchFormat: text("match_format"),
+  skillLevel: text("skill_level"),
   status: text("status").notNull().default("upcoming"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),

@@ -122,6 +122,7 @@ export interface ApiMatch {
   status: ApiMatchStatus;
   sessionType: "match" | "training";
   matchFormat?: "single" | "double" | null;
+  skillLevel?: "beginner" | "intermediate" | "advanced" | null;
   description?: string;
   joinedByCurrentUser?: boolean;
   invitedGroupId?: string;
@@ -201,11 +202,14 @@ export const api = {
       body: JSON.stringify({ phone, otp }),
     }),
 
-  listMatches: (params?: { sport?: string; date?: string; openOnly?: boolean }) => {
+  listMatches: (params?: { sport?: string; date?: string; openOnly?: boolean; skill_level?: string; time_of_day?: string; has_spots?: boolean }) => {
     const query = new URLSearchParams();
     if (params?.sport) query.set("sport", params.sport);
     if (params?.date) query.set("date", params.date);
     if (params?.openOnly) query.set("openOnly", "true");
+    if (params?.skill_level) query.set("skill_level", params.skill_level);
+    if (params?.time_of_day) query.set("time_of_day", params.time_of_day);
+    if (params?.has_spots) query.set("has_spots", "true");
     const qs = query.toString();
     return apiFetch<{ matches: ApiMatch[] }>(`/matches${qs ? `?${qs}` : ""}`);
   },

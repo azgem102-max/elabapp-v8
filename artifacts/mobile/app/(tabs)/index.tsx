@@ -1,5 +1,8 @@
 import { useApp, Match, SportType, sportColor, sportLabel, formatDate } from "@/context/AppContext";
 import { PositionPickerModal } from "@/components/PositionPickerModal";
+import { FilterBottomSheet, MatchFilters } from "@/components/FilterBottomSheet";
+import { ActiveFilterChips } from "@/components/ActiveFilterChips";
+import { HighlightText } from "@/components/HighlightText";
 import { useActiveSport } from "@/context/SportFilterContext";
 import { useColors } from "@/hooks/useColors";
 import { neu } from "@/constants/neu";
@@ -19,6 +22,7 @@ import {
   Platform,
   Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -179,6 +183,12 @@ export default function HomeScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("date");
   const [showSortDropdown, setShowSortDropdown] = useState(false);
+  const [advancedFilters, setAdvancedFilters] = useState<MatchFilters>({
+    skillLevel: null,
+    timeOfDay: null,
+    hasSpots: false,
+  });
+  const [showFilterSheet, setShowFilterSheet] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<ToastType>({ visible: false, message: "", type: "success" });
   const [pickerMatch, setPickerMatch] = useState<Match | null>(null);
@@ -231,8 +241,22 @@ export default function HomeScreen() {
     if (filter !== "all" && m.sport !== filter) return false;
     const q = searchQuery.trim().toLowerCase();
     if (q && !m.title.toLowerCase().includes(q) && !m.venue.toLowerCase().includes(q)) return false;
+    if (advancedFilters.hasSpots) {
+      const spots = m.maxPlayers - (m.playerCount ?? m.players.length);
+      if (spots <= 0) return false;
+    }
+    if (advancedFilters.timeOfDay) {
+      const [hourStr] = m.time.split(":");
+      const hour = parseInt(hourStr ?? "0", 10);
+      if (advancedFilters.timeOfDay === "morning" && !(hour >= 5 && hour < 12)) return false;
+      if (advancedFilters.timeOfDay === "afternoon" && !(hour >= 12 && hour < 17)) return false;
+      if (advancedFilters.timeOfDay === "evening" && !(hour >= 17 && hour < 24)) return false;
+    }
+    if (advancedFilters.skillLevel) {
+      if (!m.skillLevel || m.skillLevel !== advancedFilters.skillLevel) return false;
+    }
     return true;
-  }, [filter, searchQuery, myGroupIds]);
+  }, [filter, searchQuery, myGroupIds, advancedFilters]);
 
   const myMatches = useMemo(() => {
     return matches
@@ -437,25 +461,61 @@ export default function HomeScreen() {
           }
 
           if (item.type === "filters") {
+            const advFilterCount = [
+              advancedFilters.skillLevel !== null,
+              advancedFilters.timeOfDay !== null,
+              advancedFilters.hasSpots,
+            ].filter(Boolean).length;
+
             return (
               <View>
-                <View style={[styles.searchBar, neu.inset, { backgroundColor: colors.surfaceContainerLow }]}>
-                  <Ionicons name="search-outline" size={18} color={colors.mutedForeground} style={styles.searchIcon} />
-                  <TextInput
-                    style={[styles.searchInput, { color: colors.onSurface }]}
-                    placeholder="ابحث عن مباراة أو ملعب..."
-                    placeholderTextColor={colors.mutedForeground}
-                    value={searchQuery}
-                    onChangeText={setSearchQuery}
-                    textAlign="right"
-                    returnKeyType="search"
-                  />
-                  {searchQuery.length > 0 && (
-                    <Pressable onPress={() => setSearchQuery("")} style={styles.clearBtn} hitSlop={8}>
-                      <Ionicons name="close-circle" size={18} color={colors.mutedForeground} />
-                    </Pressable>
-                  )}
+                <View style={styles.searchRow}>
+                  <View style={[styles.searchBar, neu.inset, { backgroundColor: colors.surfaceContainerLow, flex: 1 }]}>
+                    <Ionicons name="search-outline" size={18} color={colors.mutedForeground} style={styles.searchIcon} />
+                    <TextInput
+                      style={[styles.searchInput, { color: colors.onSurface }]}
+                      placeholder="ابحث عن مباراة أو ملعب..."
+                      placeholderTextColor={colors.mutedForeground}
+                      value={searchQuery}
+                      onChangeText={setSearchQuery}
+                      textAlign="right"
+                      returnKeyType="search"
+                    />
+                    {searchQuery.length > 0 && (
+                      <Pressable onPress={() => setSearchQuery("")} style={styles.clearBtn} hitSlop={8}>
+                        <Ionicons name="close-circle" size={18} color={colors.mutedForeground} />
+                      </Pressable>
+                    )}
+                  </View>
+                  <Pressable
+                    style={[
+                      styles.homeFilterBtn,
+                      neu.raisedSm,
+                      {
+                        backgroundColor: advFilterCount > 0 ? colors.primaryContainer : colors.surfaceContainerLow,
+                      },
+                    ]}
+                    onPress={() => setShowFilterSheet(true)}
+                  >
+                    <Ionicons
+                      name="options-outline"
+                      size={18}
+                      color={advFilterCount > 0 ? colors.primary : colors.onSurfaceVariant}
+                    />
+                    {advFilterCount > 0 && (
+                      <View style={[styles.homeFilterBadge, { backgroundColor: colors.primary }]}>
+                        <Text style={styles.homeFilterBadgeText}>{advFilterCount}</Text>
+                      </View>
+                    )}
+                  </Pressable>
                 </View>
+
+                <ActiveFilterChips
+                  filters={advancedFilters}
+                  onRemoveSkillLevel={() => setAdvancedFilters((f) => ({ ...f, skillLevel: null }))}
+                  onRemoveTimeOfDay={() => setAdvancedFilters((f) => ({ ...f, timeOfDay: null }))}
+                  onRemoveHasSpots={() => setAdvancedFilters((f) => ({ ...f, hasSpots: false }))}
+                />
 
                 <View style={styles.controlsRow}>
                   <View style={styles.filterScroll}>
@@ -575,6 +635,7 @@ export default function HomeScreen() {
                 match={item.match}
                 onJoin={() => handleJoinAction(item.match)}
                 onLeave={() => handleLeaveAction(item.match)}
+                searchQuery={searchQuery}
               />
             );
           }
@@ -646,11 +707,18 @@ export default function HomeScreen() {
           }}
         />
       )}
+
+      <FilterBottomSheet
+        visible={showFilterSheet}
+        filters={advancedFilters}
+        onChange={setAdvancedFilters}
+        onClose={() => setShowFilterSheet(false)}
+      />
     </View>
   );
 }
 
-function MatchCard({ match, onJoin, onLeave }: { match: Match; onJoin: () => void; onLeave: () => void }) {
+function MatchCard({ match, onJoin, onLeave, searchQuery = "" }: { match: Match; onJoin: () => void; onLeave: () => void; searchQuery?: string }) {
   const colors = useColors();
   const sc = sportColor(match.sport, colors);
   const theme = getSportTheme(match.sport);
@@ -706,9 +774,13 @@ function MatchCard({ match, onJoin, onLeave }: { match: Match; onJoin: () => voi
                 </View>
               </View>
             </View>
-            <Text style={[styles.cardTitle, { color: colors.onSurface }]} numberOfLines={1}>
-              {match.title}
-            </Text>
+            <HighlightText
+              text={match.title}
+              query={searchQuery}
+              style={[styles.cardTitle, { color: colors.onSurface }]}
+              highlightStyle={{ fontFamily: "Cairo_700Bold", backgroundColor: "rgba(255,200,0,0.35)" }}
+              numberOfLines={1}
+            />
           </View>
         </LinearGradient>
 
@@ -723,9 +795,13 @@ function MatchCard({ match, onJoin, onLeave }: { match: Match; onJoin: () => voi
               <Ionicons name="calendar-outline" size={13} color={colors.mutedForeground} />
             </View>
             <View style={styles.infoRow}>
-              <Text style={[styles.infoText, { color: colors.mutedForeground }]} numberOfLines={1}>
-                {match.venue}
-              </Text>
+              <HighlightText
+                text={match.venue}
+                query={searchQuery}
+                style={[styles.infoText, { color: colors.mutedForeground }]}
+                highlightStyle={{ fontFamily: "Cairo_700Bold", backgroundColor: "rgba(255,200,0,0.35)" }}
+                numberOfLines={1}
+              />
               <Ionicons name="location-outline" size={13} color={colors.mutedForeground} />
             </View>
           </View>
@@ -856,15 +932,44 @@ const styles = StyleSheet.create({
 
   list: { paddingHorizontal: 16, gap: 14 },
 
+  searchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 10,
+  },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
     borderRadius: 18,
-    marginBottom: 10,
     paddingHorizontal: 14,
     height: 46,
   },
   searchIcon: { marginLeft: 4 },
+  homeFilterBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+    flexShrink: 0,
+  },
+  homeFilterBadge: {
+    position: "absolute",
+    top: -2,
+    right: -2,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  homeFilterBadgeText: {
+    fontSize: 10,
+    fontFamily: "Cairo_700Bold",
+    color: "#fff",
+  },
   searchInput: {
     flex: 1,
     fontFamily: "Cairo_400Regular",

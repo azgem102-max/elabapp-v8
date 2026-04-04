@@ -57,6 +57,7 @@ export interface Match {
   joinedByCurrentUser: boolean;
   sessionType: SessionType;
   matchFormat?: "single" | "double" | null;
+  skillLevel?: "beginner" | "intermediate" | "advanced" | null;
   description?: string;
   invitedGroupId?: string;
 }
@@ -130,6 +131,7 @@ function apiMatchToLocal(m: ApiMatch, existingMatch?: Match): Match {
     joinedByCurrentUser: m.joinedByCurrentUser ?? existing?.joinedByCurrentUser ?? false,
     sessionType: m.sessionType,
     matchFormat: m.matchFormat ?? existing?.matchFormat,
+    skillLevel: m.skillLevel ?? existing?.skillLevel,
     description: m.description ?? existing?.description,
     invitedGroupId: m.invitedGroupId ?? existing?.invitedGroupId,
   };

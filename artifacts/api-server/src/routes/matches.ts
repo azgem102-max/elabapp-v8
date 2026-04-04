@@ -75,6 +75,7 @@ async function buildMatchSummary(match: typeof matchesTable.$inferSelect, curren
     status,
     sessionType: match.sessionType as "match" | "training",
     matchFormat: match.matchFormat ?? null,
+    skillLevel: match.skillLevel ?? null,
     description: match.description ?? undefined,
     joinedByCurrentUser,
     invitedGroupId: match.invitedGroupId ?? undefined,
@@ -174,6 +175,9 @@ router.get("/matches", async (req: Request, res: Response) => {
   const sportFilter = typeof req.query["sport"] === "string" ? req.query["sport"] : undefined;
   const dateFilter = typeof req.query["date"] === "string" ? req.query["date"] : undefined;
   const openOnly = req.query["openOnly"] === "true";
+  const skillLevelFilter = typeof req.query["skill_level"] === "string" ? req.query["skill_level"] : undefined;
+  const timeOfDayFilter = typeof req.query["time_of_day"] === "string" ? req.query["time_of_day"] : undefined;
+  const hasSpots = req.query["has_spots"] === "true";
 
   const publicMatches = await db
     .select()
@@ -247,9 +251,24 @@ router.get("/matches", async (req: Request, res: Response) => {
     });
   }
 
+  if (skillLevelFilter) {
+    upcomingMatches = upcomingMatches.filter((m) => m.skillLevel === skillLevelFilter);
+  }
+
+  if (timeOfDayFilter) {
+    upcomingMatches = upcomingMatches.filter((m) => {
+      const [hourStr] = m.time.split(":");
+      const hour = parseInt(hourStr ?? "0", 10);
+      if (timeOfDayFilter === "morning") return hour >= 5 && hour < 12;
+      if (timeOfDayFilter === "afternoon") return hour >= 12 && hour < 17;
+      if (timeOfDayFilter === "evening") return hour >= 17 && hour < 24;
+      return true;
+    });
+  }
+
   const summaries = await Promise.all(upcomingMatches.map((m) => buildMatchSummary(m, currentUserId)));
 
-  const finalSummaries = openOnly
+  const finalSummaries = (openOnly || hasSpots)
     ? summaries.filter((s) => s.playerCount < s.maxPlayers)
     : summaries;
 

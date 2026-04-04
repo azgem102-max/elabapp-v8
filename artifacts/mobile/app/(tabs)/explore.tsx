@@ -1,5 +1,8 @@
 import { useApp, SportType, sportColor, sportLabel, formatDate, Match } from "@/context/AppContext";
 import { PositionPickerModal } from "@/components/PositionPickerModal";
+import { FilterBottomSheet, MatchFilters } from "@/components/FilterBottomSheet";
+import { ActiveFilterChips } from "@/components/ActiveFilterChips";
+import { HighlightText } from "@/components/HighlightText";
 import { useActiveSport } from "@/context/SportFilterContext";
 import { api, ApiMatch } from "@/services/api";
 import { useColors } from "@/hooks/useColors";
@@ -105,12 +108,14 @@ function AnimatedMatchCard({
   colors,
   onPress,
   onJoin,
+  searchQuery,
 }: {
   item: ApiMatch;
   index: number;
   colors: ReturnType<typeof useColors>;
   onPress: (item: ApiMatch) => void;
   onJoin: (item: { id: string; title: string; isPublic?: boolean; sport: SportType }) => void;
+  searchQuery?: string;
 }) {
   const anim = useRef(new Animated.Value(0)).current;
 
@@ -179,9 +184,13 @@ function AnimatedMatchCard({
           </View>
         </View>
 
-        <Text style={[styles.matchCardTitle, { color: colors.onSurface }]} numberOfLines={1}>
-          {item.title}
-        </Text>
+        <HighlightText
+          text={item.title}
+          query={searchQuery ?? ""}
+          style={[styles.matchCardTitle, { color: colors.onSurface }]}
+          highlightStyle={{ fontFamily: "Cairo_700Bold", backgroundColor: "rgba(255,200,0,0.35)" }}
+          numberOfLines={1}
+        />
 
         <View style={[styles.matchInfoRow, { backgroundColor: theme.infoBackground }]}>
           <View style={styles.infoItem}>
@@ -194,9 +203,13 @@ function AnimatedMatchCard({
           </View>
           <View style={styles.infoItem}>
             <Ionicons name="location-outline" size={13} color={colors.mutedForeground} />
-            <Text style={[styles.matchInfoText, { color: colors.mutedForeground }]} numberOfLines={1}>
-              {item.venue}
-            </Text>
+            <HighlightText
+              text={item.venue}
+              query={searchQuery ?? ""}
+              style={[styles.matchInfoText, { color: colors.mutedForeground }]}
+              highlightStyle={{ fontFamily: "Cairo_700Bold", backgroundColor: "rgba(255,200,0,0.35)" }}
+              numberOfLines={1}
+            />
           </View>
         </View>
 
@@ -306,6 +319,12 @@ export default function ExploreScreen() {
   const [visibilityFilter, setVisibilityFilter] = useState<VisibilityFilter>("all");
   const [dateFilter, setDateFilter] = useState<DateFilter>("all");
   const [openOnly, setOpenOnly] = useState(false);
+  const [advancedFilters, setAdvancedFilters] = useState<MatchFilters>({
+    skillLevel: null,
+    timeOfDay: null,
+    hasSpots: false,
+  });
+  const [showFilterSheet, setShowFilterSheet] = useState(false);
   const [focused, setFocused] = useState(false);
   const [toast, setToast] = useState({ visible: false, message: "", ok: true });
   const [apiMatches, setApiMatches] = useState<ApiMatch[] | null>(null);
@@ -321,16 +340,39 @@ export default function ExploreScreen() {
   const botPad = Platform.OS === "web" ? 84 : insets.bottom + 60;
 
   const hasActiveFilters =
-    sportFilter !== "all" || visibilityFilter !== "all" || dateFilter !== "all" || openOnly || search.trim().length > 0;
+    sportFilter !== "all" ||
+    visibilityFilter !== "all" ||
+    dateFilter !== "all" ||
+    openOnly ||
+    search.trim().length > 0 ||
+    advancedFilters.skillLevel !== null ||
+    advancedFilters.timeOfDay !== null ||
+    advancedFilters.hasSpots;
+
+  const advancedFilterCount = [
+    advancedFilters.skillLevel !== null,
+    advancedFilters.timeOfDay !== null,
+    advancedFilters.hasSpots,
+  ].filter(Boolean).length;
 
   const fetchMatches = useCallback(async () => {
     try {
       setApiLoading(true);
       setApiError(false);
-      const params: { sport?: string; date?: string; openOnly?: boolean } = {};
+      const params: {
+        sport?: string;
+        date?: string;
+        openOnly?: boolean;
+        skill_level?: string;
+        time_of_day?: string;
+        has_spots?: boolean;
+      } = {};
       if (sportFilter !== "all") params.sport = sportFilter;
       if (dateFilter !== "all") params.date = dateFilter;
       if (openOnly) params.openOnly = true;
+      if (advancedFilters.skillLevel) params.skill_level = advancedFilters.skillLevel;
+      if (advancedFilters.timeOfDay) params.time_of_day = advancedFilters.timeOfDay;
+      if (advancedFilters.hasSpots) params.has_spots = true;
       const { matches } = await api.listMatches(params);
       setApiMatches(matches);
     } catch {
@@ -339,7 +381,7 @@ export default function ExploreScreen() {
     } finally {
       setApiLoading(false);
     }
-  }, [sportFilter, dateFilter, openOnly]);
+  }, [sportFilter, dateFilter, openOnly, advancedFilters]);
 
   useEffect(() => {
     fetchMatches();
@@ -422,6 +464,7 @@ export default function ExploreScreen() {
     setDateFilter("all");
     setOpenOnly(false);
     setSearch("");
+    setAdvancedFilters({ skillLevel: null, timeOfDay: null, hasSpots: false });
   }
 
   function showToast(message: string, ok = true) {
@@ -493,12 +536,49 @@ export default function ExploreScreen() {
     <View style={[styles.container, { backgroundColor: "transparent" }]}>
       <GlassScreenHeader style={{ paddingTop: topPad + 12, paddingHorizontal: 20, gap: 10, paddingBottom: 8 }}>
         <View style={styles.headerTitleRow}>
+          <View style={styles.headerActions}>
+            <Pressable
+              style={[
+                styles.viewToggle,
+                neu.raisedSm,
+                { backgroundColor: viewMode === "map" ? colors.primary : colors.surfaceContainerLow },
+              ]}
+              onPress={() => setViewMode(viewMode === "list" ? "map" : "list")}
+            >
+              <Ionicons
+                name={viewMode === "list" ? "map-outline" : "list-outline"}
+                size={20}
+                color={viewMode === "map" ? "#fff" : colors.primary}
+              />
+            </Pressable>
+            <Pressable
+              style={[
+                styles.filterBtn,
+                neu.raisedSm,
+                {
+                  backgroundColor: advancedFilterCount > 0 ? colors.primaryContainer : colors.surfaceContainerLow,
+                },
+              ]}
+              onPress={() => setShowFilterSheet(true)}
+            >
+              <Ionicons
+                name="options-outline"
+                size={18}
+                color={advancedFilterCount > 0 ? colors.primary : colors.onSurfaceVariant}
+              />
+              {advancedFilterCount > 0 && (
+                <View style={[styles.filterBadge, { backgroundColor: colors.primary }]}>
+                  <Text style={styles.filterBadgeText}>{advancedFilterCount}</Text>
+                </View>
+              )}
+            </Pressable>
+          </View>
+
           <Text style={[styles.title, { color: colors.onSurface }]}>استكشاف</Text>
           <Pressable
             style={[
               styles.viewToggle,
-              neu.raisedSm,
-              { backgroundColor: viewMode === "map" ? colors.primary : colors.surfaceContainerLow },
+              { opacity: 0, pointerEvents: "none" },
             ]}
             onPress={() => setViewMode(viewMode === "list" ? "map" : "list")}
           >
@@ -517,6 +597,13 @@ export default function ExploreScreen() {
           onBlur={() => setFocused(false)}
           placeholder="ابحث عن مباراة أو ملعب..."
           sport={sportFilter === "all" ? "football" : sportFilter}
+        />
+
+        <ActiveFilterChips
+          filters={advancedFilters}
+          onRemoveSkillLevel={() => setAdvancedFilters((f) => ({ ...f, skillLevel: null }))}
+          onRemoveTimeOfDay={() => setAdvancedFilters((f) => ({ ...f, timeOfDay: null }))}
+          onRemoveHasSpots={() => setAdvancedFilters((f) => ({ ...f, hasSpots: false }))}
         />
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterBar}>
@@ -724,6 +811,7 @@ export default function ExploreScreen() {
               colors={colors}
               onPress={handleMatchPress}
               onJoin={handleJoin}
+              searchQuery={search}
             />
           )}
         />
@@ -775,6 +863,13 @@ export default function ExploreScreen() {
           }}
         />
       )}
+
+      <FilterBottomSheet
+        visible={showFilterSheet}
+        filters={advancedFilters}
+        onChange={setAdvancedFilters}
+        onClose={() => setShowFilterSheet(false)}
+      />
     </View>
   );
 }
@@ -783,8 +878,32 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: 20, gap: 10, paddingBottom: 8 },
   headerTitleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   title: { fontSize: 26, fontFamily: "Cairo_700Bold", textAlign: "right", lineHeight: 36 },
   viewToggle: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  filterBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+  },
+  filterBadge: {
+    position: "absolute",
+    top: -2,
+    right: -2,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  filterBadgeText: {
+    fontSize: 10,
+    fontFamily: "Cairo_700Bold",
+    color: "#fff",
+  },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",

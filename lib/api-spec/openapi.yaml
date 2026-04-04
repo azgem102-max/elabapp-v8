@@ -38,6 +38,41 @@ paths:
       tags: [matches]
       summary: List public matches
       description: Returns a list of public upcoming matches
+      parameters:
+        - name: sport
+          in: query
+          schema:
+            type: string
+            enum: [football, padel, tennis]
+          description: Filter by sport type
+        - name: date
+          in: query
+          schema:
+            type: string
+            enum: [today, tomorrow, thisWeek]
+          description: Filter by date range
+        - name: openOnly
+          in: query
+          schema:
+            type: boolean
+          description: Only return matches with available spots
+        - name: skill_level
+          in: query
+          schema:
+            type: string
+            enum: [beginner, intermediate, advanced]
+          description: Filter by required skill level
+        - name: time_of_day
+          in: query
+          schema:
+            type: string
+            enum: [morning, afternoon, evening]
+          description: Filter by time of day (morning 5-12, afternoon 12-17, evening 17-24)
+        - name: has_spots
+          in: query
+          schema:
+            type: boolean
+          description: Only return matches with available spots
       responses:
         "200":
           description: List of matches
@@ -494,6 +529,10 @@ components:
         sessionType:
           type: string
           enum: [match, training]
+        skillLevel:
+          type: string
+          enum: [beginner, intermediate, advanced]
+          nullable: true
       required:
         - id
         - title
