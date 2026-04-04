@@ -7,9 +7,17 @@ import { useColors } from "@/hooks/useColors";
 export function MatchMapView({
   matches,
   onMatchPress,
+  selectedMatch,
+  onPinPress,
+  onCloseCard,
+  onJoinFromCard,
 }: {
   matches: ApiMatch[];
   onMatchPress: (item: ApiMatch) => void;
+  selectedMatch?: ApiMatch | null;
+  onPinPress?: (item: ApiMatch) => void;
+  onCloseCard?: () => void;
+  onJoinFromCard?: (item: ApiMatch) => void;
 }) {
   const colors = useColors();
 
@@ -23,6 +31,44 @@ export function MatchMapView({
   );
 }
 
+export function VenueMapView({
+  venue,
+  sport,
+  markerIndex,
+}: {
+  venue: string;
+  sport: string;
+  markerIndex?: number;
+}) {
+  const colors = useColors();
+
+  return (
+    <View style={[styles.venueContainer, { backgroundColor: colors.surfaceContainerLow }]}>
+      <Ionicons name="location-outline" size={32} color={colors.mutedForeground} />
+      <Text style={[styles.venueText, { color: colors.onSurface }]} numberOfLines={2}>
+        {venue}
+      </Text>
+      <Text style={[styles.text, { color: colors.mutedForeground }]}>
+        عرض الخريطة متاح فقط على التطبيق
+      </Text>
+    </View>
+  );
+}
+
+export function MatchMapOverlayCard({
+  match,
+  onClose,
+  onViewDetails,
+  onJoin,
+}: {
+  match: ApiMatch | null;
+  onClose: () => void;
+  onViewDetails: (match: ApiMatch) => void;
+  onJoin: (match: ApiMatch) => void;
+}) {
+  return null;
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -30,8 +76,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 12,
   },
-  text: {
+  venueContainer: {
+    height: 180,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    padding: 16,
+  },
+  venueText: {
     fontSize: 14,
+    fontFamily: "Cairo_700Bold",
+    textAlign: "center",
+  },
+  text: {
+    fontSize: 13,
     fontFamily: "Cairo_400Regular",
     textAlign: "center",
   },

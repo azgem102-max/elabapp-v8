@@ -315,6 +315,7 @@ export default function ExploreScreen() {
   const [apiError, setApiError] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedMapMatch, setSelectedMapMatch] = useState<ApiMatch | null>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 84 : insets.bottom + 60;
@@ -632,7 +633,17 @@ export default function ExploreScreen() {
       </GlassScreenHeader>
 
       {viewMode === "map" ? (
-        <MatchMapView matches={allDisplayMatches} onMatchPress={handleMatchPress} />
+        <MatchMapView
+          matches={allDisplayMatches}
+          onMatchPress={handleMatchPress}
+          selectedMatch={selectedMapMatch}
+          onPinPress={(item) => setSelectedMapMatch(item)}
+          onCloseCard={() => setSelectedMapMatch(null)}
+          onJoinFromCard={(item) => {
+            setSelectedMapMatch(null);
+            handleJoin(item);
+          }}
+        />
       ) : (
         <FlatList
           data={apiLoading ? [] : allDisplayMatches}

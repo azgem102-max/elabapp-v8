@@ -7,6 +7,7 @@ import { useColors } from "@/hooks/useColors";
 import { neu, BG } from "@/constants/neu";
 import { getSportTheme } from "@/constants/sportTheme";
 import { SurfaceCard } from "@/components/SurfaceCard";
+import { VenueMapView } from "@/components/MapWrapper";
 import { SportGradientButton } from "@/components/SportGradientButton";
 import { PositionPickerModal } from "@/components/PositionPickerModal";
 import { LiquidProgressBar } from "@/components/glass/LiquidProgressBar";
@@ -96,6 +97,8 @@ export default function MatchDetailsScreen() {
   const [showPositionPicker, setShowPositionPicker] = useState(false);
   const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
   const [joiningLoading, setJoiningLoading] = useState(false);
+  const scrollViewRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const mapSectionY = useRef(0);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 34 : insets.bottom;
 
@@ -360,7 +363,9 @@ export default function MatchDetailsScreen() {
           <HeroMetaBadge icon="calendar-outline" text={formatDate(match.date)} />
           <Pressable
             style={[styles.heroMetaBadge, styles.heroMetaBadgeMap]}
-            onPress={() => showToast("فتح الخريطة قريباً", "warning")}
+            onPress={() => {
+              scrollViewRef.current?.scrollTo({ y: mapSectionY.current, animated: true });
+            }}
           >
             <Ionicons name="location" size={13} color="#fff" />
             <Text style={styles.heroMetaText} numberOfLines={1}>{match.venue}</Text>
@@ -387,9 +392,26 @@ export default function MatchDetailsScreen() {
       </LinearGradient>
 
       <ScrollView
+        ref={scrollViewRef}
         contentContainerStyle={[styles.scroll, { paddingBottom: botPad + 100 }]}
         showsVerticalScrollIndicator={false}
       >
+        <View
+          onLayout={(e) => { mapSectionY.current = e.nativeEvent.layout.y; }}
+        >
+          <SurfaceCard elevated style={{ backgroundColor: theme.cardBackground, ...theme.containerStyle }}>
+            <View style={[styles.sectionHeader, { marginBottom: 10 }]}>
+              <Ionicons name="map-outline" size={18} color={sc} />
+              <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>الموقع</Text>
+            </View>
+            <VenueMapView
+              venue={match.venue}
+              sport={match.sport}
+              markerIndex={typeof id === "string" ? id.split("").reduce((a, c) => a + c.charCodeAt(0), 0) : 0}
+            />
+          </SurfaceCard>
+        </View>
+
         {match.description ? (
           <SurfaceCard elevated style={{ backgroundColor: theme.cardBackground, ...theme.containerStyle }}>
             <View style={styles.sectionHeader}>
