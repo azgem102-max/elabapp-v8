@@ -138,12 +138,13 @@ function RadarChart({ scores }: { scores: { label: string; value: number }[] }) 
 export default function ProfileScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { user, logout, matches, refreshProfile } = useApp();
+  const { user, logout, matches, refreshProfile, refreshMatches } = useApp();
 
   useFocusEffect(
     useCallback(() => {
       refreshProfile().catch(() => {});
-    }, [refreshProfile])
+      refreshMatches().catch(() => {});
+    }, [refreshProfile, refreshMatches])
   );
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 84 : insets.bottom + 60;

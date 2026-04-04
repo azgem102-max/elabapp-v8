@@ -64,7 +64,7 @@ function SwipeablePlayerRow({
 }) {
   const colors = useColors();
   const translateX = useRef(new Animated.Value(0)).current;
-  const [swipeDir, setSwipeDir] = useState<"left" | "right" | null>(null);
+  const swipeDirRef = useRef<"left" | "right" | null>(null);
 
   const REVEAL_THRESHOLD = 60;
   const SNAP_RIGHT = 90;
@@ -72,30 +72,32 @@ function SwipeablePlayerRow({
 
   const closeSwipe = () => {
     Animated.spring(translateX, { toValue: 0, useNativeDriver: true }).start();
-    setSwipeDir(null);
+    swipeDirRef.current = null;
   };
 
   const panResponder = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, gs) => Math.abs(gs.dx) > 8 && Math.abs(gs.dy) < 20,
+      onMoveShouldSetPanResponder: (_, gs) => Math.abs(gs.dx) > 8 && Math.abs(gs.dy) < 30,
+      onMoveShouldSetPanResponderCapture: (_, gs) =>
+        Math.abs(gs.dx) > 10 && Math.abs(gs.dx) > Math.abs(gs.dy) * 1.5,
       onPanResponderGrant: () => { translateX.stopAnimation(); },
       onPanResponderMove: (_, gs) => {
-        const base = swipeDir === "right" ? SNAP_RIGHT : swipeDir === "left" ? SNAP_LEFT : 0;
+        const base = swipeDirRef.current === "right" ? SNAP_RIGHT : swipeDirRef.current === "left" ? SNAP_LEFT : 0;
         const newVal = Math.min(100, Math.max(-160, gs.dx + base));
         translateX.setValue(newVal);
       },
       onPanResponderRelease: (_, gs) => {
-        const base = swipeDir === "right" ? SNAP_RIGHT : swipeDir === "left" ? SNAP_LEFT : 0;
+        const base = swipeDirRef.current === "right" ? SNAP_RIGHT : swipeDirRef.current === "left" ? SNAP_LEFT : 0;
         const current = gs.dx + base;
         if (current > REVEAL_THRESHOLD) {
           Animated.spring(translateX, { toValue: SNAP_RIGHT, useNativeDriver: true }).start();
-          setSwipeDir("right");
+          swipeDirRef.current = "right";
         } else if (current < -REVEAL_THRESHOLD) {
           Animated.spring(translateX, { toValue: SNAP_LEFT, useNativeDriver: true }).start();
-          setSwipeDir("left");
+          swipeDirRef.current = "left";
         } else {
           Animated.spring(translateX, { toValue: 0, useNativeDriver: true }).start();
-          setSwipeDir(null);
+          swipeDirRef.current = null;
         }
       },
     })
@@ -360,8 +362,8 @@ export default function ManageMatchScreen() {
 
   function validate(): boolean {
     const e: Record<string, string> = {};
-    if (!title.trim()) e.title = "أدخل عنوان";
-    if (!venue.trim()) e.venue = "أدخل اسم الملعب";
+    if (title.trim().length < 3) e.title = "العنوان يجب أن يكون 3 أحرف على الأقل";
+    if (venue.trim().length < 3) e.venue = "اسم الملعب يجب أن يكون 3 أحرف على الأقل";
     if (isNaN(Number(cost)) || Number(cost) < 0) e.cost = "أدخل مبلغ صحيح";
     setErrors(e);
     return Object.keys(e).length === 0;
