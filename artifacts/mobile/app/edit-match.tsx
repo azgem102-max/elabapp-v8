@@ -49,7 +49,7 @@ interface SoftInputProps {
   placeholder: string;
   accentColor: string;
   multiline?: boolean;
-  keyboardType?: "default" | "numeric";
+  keyboardType?: "default" | "numeric" | "url";
   error?: string;
   label: string;
   colors: ReturnType<typeof useColors>;
@@ -102,6 +102,7 @@ export default function EditMatchScreen() {
 
   const [title, setTitle] = useState(match?.title ?? "");
   const [venue, setVenue] = useState(match?.venue ?? "");
+  const [venueUrl, setVenueUrl] = useState(match?.location ?? "");
   const [cost, setCost] = useState(String(match?.cost ?? 0));
   const [description, setDescription] = useState(match?.description ?? "");
   const [selectedTime, setSelectedTime] = useState(match?.time ?? "20:00");
@@ -120,6 +121,7 @@ export default function EditMatchScreen() {
   };
   const [selectedDate, setSelectedDate] = useState<number | null>(getInitialDateIndex);
 
+  const [venueUrlError, setVenueUrlError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
@@ -144,11 +146,22 @@ export default function EditMatchScreen() {
     );
   }
 
+  function isValidUrl(url: string): boolean {
+    if (!url.trim()) return true;
+    try { new URL(url.trim()); return true; } catch { return false; }
+  }
+
   function validate(): boolean {
     const e: Record<string, string> = {};
     if (!title.trim()) e.title = "أدخل عنوان المباراة";
     if (!venue.trim()) e.venue = "أدخل اسم الملعب";
     if (isNaN(Number(cost)) || Number(cost) < 0) e.cost = "أدخل مبلغ صحيح";
+    if (!isValidUrl(venueUrl)) {
+      setVenueUrlError("رابط غير صحيح، تأكد من أنه يبدأ بـ https://");
+      setErrors(e);
+      return false;
+    }
+    setVenueUrlError("");
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -171,6 +184,7 @@ export default function EditMatchScreen() {
     const ok = await updateMatch(match.id, {
       title: title.trim(),
       venue: venue.trim(),
+      location: venueUrl.trim() || undefined,
       date: dateStr,
       time: selectedTime,
       cost: Number(cost),
@@ -320,6 +334,25 @@ export default function EditMatchScreen() {
             )}
             {errors.venue && <Text style={[styles.errorText, { color: colors.destructive }]}>{errors.venue}</Text>}
           </View>
+
+          <SoftInput
+            label="رابط موقع الملعب (اختياري)"
+            value={venueUrl}
+            onChangeText={(v) => {
+              setVenueUrl(v);
+              if (!v.trim() || isValidUrl(v)) setVenueUrlError("");
+            }}
+            onBlur={() => {
+              if (venueUrl.trim() && !isValidUrl(venueUrl)) {
+                setVenueUrlError("رابط غير صحيح، تأكد من أنه يبدأ بـ https://");
+              }
+            }}
+            placeholder="https://maps.google.com/..."
+            accentColor={sc}
+            error={venueUrlError}
+            colors={colors}
+            keyboardType="url"
+          />
         </View>
 
         <View style={styles.section}>

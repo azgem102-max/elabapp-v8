@@ -172,11 +172,13 @@ export default function CreateMatchScreen() {
   const [selectedDate, setSelectedDate] = useState(0);
   const [selectedTime, setSelectedTime] = useState("20:00");
   const [venue, setVenue] = useState(initialVenue);
+  const [venueUrl, setVenueUrl] = useState("");
   const [showVenueSuggestions, setShowVenueSuggestions] = useState(false);
   const [matchFormat, setMatchFormat] = useState<"single" | "double">("double");
   const [maxPlayers, setMaxPlayers] = useState(10);
   const [cost, setCost] = useState("50");
   const [selectedGroupId, setSelectedGroupId] = useState<string | undefined>(initialGroupId);
+  const [venueUrlError, setVenueUrlError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -239,11 +241,21 @@ export default function CreateMatchScreen() {
     setErrors({});
   }
 
+  function isValidUrl(url: string): boolean {
+    if (!url.trim()) return true;
+    try { new URL(url.trim()); return true; } catch { return false; }
+  }
+
   function validateStep(): boolean {
     const e: Record<string, string> = {};
     if (currentStep === 2) {
       if (!title.trim()) e.title = "أدخل عنوان المباراة";
       if (!venue.trim()) e.venue = "أدخل اسم الملعب";
+      if (!isValidUrl(venueUrl)) {
+        setVenueUrlError("رابط غير صحيح، تأكد من أنه يبدأ بـ https://");
+        return false;
+      }
+      setVenueUrlError("");
     }
     if (currentStep === 3) {
       if (isNaN(Number(cost)) || Number(cost) < 0) e.cost = "أدخل مبلغ صحيح";
@@ -259,6 +271,12 @@ export default function CreateMatchScreen() {
     if (!venue.trim()) e.venue = "أدخل اسم الملعب";
     if (isNaN(Number(cost)) || Number(cost) < 0) e.cost = "أدخل مبلغ صحيح";
     if (!isPublic && !selectedGroupId) e.group = "يجب اختيار مجموعة للمباراة الخاصة";
+    if (!isValidUrl(venueUrl)) {
+      setVenueUrlError("رابط غير صحيح، تأكد من أنه يبدأ بـ https://");
+      setErrors(e);
+      return false;
+    }
+    setVenueUrlError("");
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -291,7 +309,7 @@ export default function CreateMatchScreen() {
         date: days[selectedDate],
         time: selectedTime,
         venue,
-        location: venue,
+        location: venueUrl.trim() || undefined,
         maxPlayers: effectiveMaxPlayers,
         cost: Number(cost),
         isPublic,
@@ -659,6 +677,35 @@ export default function CreateMatchScreen() {
                     </View>
                   )}
                   {errors.venue && <Text style={[softStyles.errorText, { color: colors.destructive }]}>{errors.venue}</Text>}
+                </View>
+
+                <View style={{ gap: 6 }}>
+                  <Text style={[softStyles.label, { color: colors.onSurface }]}>رابط موقع الملعب (اختياري)</Text>
+                  <View style={[
+                    softStyles.inputWrap,
+                    { backgroundColor: colors.surfaceContainerHigh, borderBottomColor: venueUrlError ? colors.destructive : accentColor, borderBottomWidth: venueUrlError ? 2 : 1 },
+                  ]}>
+                    <TextInput
+                      style={[softStyles.input, { color: colors.onSurface, fontFamily: "Cairo_600SemiBold" }]}
+                      value={venueUrl}
+                      onChangeText={(v) => {
+                        setVenueUrl(v);
+                        if (!v.trim() || isValidUrl(v)) setVenueUrlError("");
+                      }}
+                      onBlur={() => {
+                        if (venueUrl.trim() && !isValidUrl(venueUrl)) {
+                          setVenueUrlError("رابط غير صحيح، تأكد من أنه يبدأ بـ https://");
+                        }
+                      }}
+                      placeholder="https://maps.google.com/..."
+                      placeholderTextColor={colors.mutedForeground}
+                      textAlign="right"
+                      keyboardType="url"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                  </View>
+                  {venueUrlError ? <Text style={[softStyles.errorText, { color: colors.destructive }]}>{venueUrlError}</Text> : null}
                 </View>
               </View>
             </View>

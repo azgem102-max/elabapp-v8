@@ -995,6 +995,7 @@ router.patch("/matches/:id", requireAuth, async (req: AuthRequest, res: Response
   const updateMatchSchema = z.object({
     title: z.string().trim().min(3, "العنوان يجب أن يكون 3 أحرف على الأقل").max(100).optional(),
     venue: z.string().trim().min(3, "اسم الملعب يجب أن يكون 3 أحرف على الأقل").max(200).optional(),
+    location: z.string().max(2000).nullable().optional(),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "تنسيق التاريخ غير صحيح (YYYY-MM-DD)").optional(),
     time: z.string().regex(/^\d{2}:\d{2}$/, "تنسيق الوقت غير صحيح (HH:MM)").optional(),
     cost: z.number().min(0, "التكلفة يجب أن تكون 0 أو أكثر").max(100000, "التكلفة تجاوزت الحد الأقصى").optional(),
@@ -1025,6 +1026,7 @@ router.patch("/matches/:id", requireAuth, async (req: AuthRequest, res: Response
     }
     updateData.maxPlayers = body.maxPlayers;
   }
+  if (body.location !== undefined) updateData.location = body.location || "";
   if (body.description !== undefined) updateData.description = body.description || null;
 
   if (Object.keys(updateData).length === 0) {

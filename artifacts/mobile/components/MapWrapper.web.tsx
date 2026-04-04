@@ -31,29 +31,6 @@ export function MatchMapView({
   );
 }
 
-export function VenueMapView({
-  venue,
-  sport,
-  markerIndex,
-}: {
-  venue: string;
-  sport: string;
-  markerIndex?: number;
-}) {
-  const colors = useColors();
-
-  return (
-    <View style={[styles.venueContainer, { backgroundColor: colors.surfaceContainerLow }]}>
-      <Ionicons name="location-outline" size={32} color={colors.mutedForeground} />
-      <Text style={[styles.venueText, { color: colors.onSurface }]} numberOfLines={2}>
-        {venue}
-      </Text>
-      <Text style={[styles.text, { color: colors.mutedForeground }]}>
-        عرض الخريطة متاح فقط على التطبيق
-      </Text>
-    </View>
-  );
-}
 
 export function MatchMapOverlayCard({
   match,
@@ -75,19 +52,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 12,
-  },
-  venueContainer: {
-    height: 180,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    padding: 16,
-  },
-  venueText: {
-    fontSize: 14,
-    fontFamily: "Cairo_700Bold",
-    textAlign: "center",
   },
   text: {
     fontSize: 13,

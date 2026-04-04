@@ -111,7 +111,7 @@ export interface ApiMatch {
   date: string;
   time: string;
   venue: string;
-  location: string;
+  location?: string;
   maxPlayers: number;
   cost: number;
   isPublic: boolean;
@@ -238,7 +238,7 @@ export const api = {
       method: "DELETE",
     }),
 
-  updateMatch: (id: string, data: { title?: string; venue?: string; date?: string; time?: string; cost?: number; maxPlayers?: number; description?: string }) =>
+  updateMatch: (id: string, data: { title?: string; venue?: string; location?: string; date?: string; time?: string; cost?: number; maxPlayers?: number; description?: string }) =>
     apiFetch<{ success: boolean; match: ApiMatch }>(`/matches/${id}`, {
       method: "PATCH",
       body: JSON.stringify(data),

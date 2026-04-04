@@ -7,7 +7,6 @@ import { useColors } from "@/hooks/useColors";
 import { neu, BG } from "@/constants/neu";
 import { getSportTheme } from "@/constants/sportTheme";
 import { SurfaceCard } from "@/components/SurfaceCard";
-import { VenueMapView } from "@/components/MapWrapper";
 import { SportGradientButton } from "@/components/SportGradientButton";
 import { PositionPickerModal } from "@/components/PositionPickerModal";
 import { LiquidProgressBar } from "@/components/glass/LiquidProgressBar";
@@ -17,7 +16,7 @@ import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator, Alert, Animated,
+  ActivityIndicator, Alert, Animated, Linking,
   Platform, Pressable, ScrollView, Share, StyleSheet, Text, View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -98,7 +97,6 @@ export default function MatchDetailsScreen() {
   const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
   const [joiningLoading, setJoiningLoading] = useState(false);
   const scrollViewRef = useRef<React.ElementRef<typeof ScrollView>>(null);
-  const mapSectionY = useRef(0);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 34 : insets.bottom;
 
@@ -364,12 +362,12 @@ export default function MatchDetailsScreen() {
           <Pressable
             style={[styles.heroMetaBadge, styles.heroMetaBadgeMap]}
             onPress={() => {
-              scrollViewRef.current?.scrollTo({ y: mapSectionY.current, animated: true });
+              if (match.location) Linking.openURL(match.location);
             }}
           >
             <Ionicons name="location" size={13} color="#fff" />
             <Text style={styles.heroMetaText} numberOfLines={1}>{match.venue}</Text>
-            <Ionicons name="map-outline" size={12} color="#ffffff80" />
+            {match.location ? <Ionicons name="map-outline" size={12} color="#ffffff80" /> : null}
           </Pressable>
         </View>
 
@@ -396,21 +394,22 @@ export default function MatchDetailsScreen() {
         contentContainerStyle={[styles.scroll, { paddingBottom: botPad + 100 }]}
         showsVerticalScrollIndicator={false}
       >
-        <View
-          onLayout={(e) => { mapSectionY.current = e.nativeEvent.layout.y; }}
-        >
+        {match.location ? (
           <SurfaceCard elevated style={{ backgroundColor: theme.cardBackground, ...theme.containerStyle }}>
             <View style={[styles.sectionHeader, { marginBottom: 10 }]}>
               <Ionicons name="map-outline" size={18} color={sc} />
               <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>الموقع</Text>
             </View>
-            <VenueMapView
-              venue={match.venue}
-              sport={match.sport}
-              markerIndex={typeof id === "string" ? id.split("").reduce((a, c) => a + c.charCodeAt(0), 0) : 0}
-            />
+            <Pressable
+              style={[styles.openLocationBtn, { backgroundColor: sc + "18", borderColor: sc + "30" }]}
+              onPress={() => Linking.openURL(match.location!)}
+            >
+              <Ionicons name="location" size={20} color={sc} />
+              <Text style={[styles.openLocationText, { color: sc }]}>📍 افتح الموقع</Text>
+              <Ionicons name="open-outline" size={16} color={sc + "99"} />
+            </Pressable>
           </SurfaceCard>
-        </View>
+        ) : null}
 
         {match.description ? (
           <SurfaceCard elevated style={{ backgroundColor: theme.cardBackground, ...theme.containerStyle }}>
@@ -925,6 +924,18 @@ const styles = StyleSheet.create({
   section: { borderRadius: 24, padding: 16, gap: 12 },
   sectionHeader: { flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "flex-end" },
   sectionTitle: { fontSize: 17, fontFamily: "Cairo_700Bold", lineHeight: 26 },
+
+  openLocationBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  openLocationText: { fontSize: 16, fontFamily: "Cairo_700Bold" },
 
   descriptionText: { fontSize: 14, fontFamily: "Cairo_400Regular", textAlign: "right", lineHeight: 22 },
 

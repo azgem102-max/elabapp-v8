@@ -44,7 +44,7 @@ export interface Match {
   date: Date;
   time: string;
   venue: string;
-  location: string;
+  location?: string;
   maxPlayers: number;
   cost: number;
   isPublic: boolean;
@@ -190,7 +190,7 @@ interface AppContextType {
   leaveMatch: (matchId: string) => Promise<void>;
   cancelMatch: (matchId: string) => Promise<boolean>;
   createMatch: (match: Omit<Match, "id" | "players" | "joinedByCurrentUser">) => Promise<string>;
-  updateMatch: (matchId: string, data: { title?: string; venue?: string; date?: string; time?: string; cost?: number; maxPlayers?: number; description?: string }) => Promise<boolean>;
+  updateMatch: (matchId: string, data: { title?: string; venue?: string; location?: string; date?: string; time?: string; cost?: number; maxPlayers?: number; description?: string }) => Promise<boolean>;
   removeMatchPlayer: (matchId: string, playerId: string) => Promise<boolean>;
   updateAttendance: (matchId: string, userId: string, status: AttendanceStatus) => Promise<boolean>;
   updatePayment: (matchId: string, userId: string, status: PaymentStatus) => Promise<boolean>;
@@ -757,7 +757,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [persist]);
 
-  const updateMatch = useCallback(async (matchId: string, data: { title?: string; venue?: string; date?: string; time?: string; cost?: number; maxPlayers?: number; description?: string }): Promise<boolean> => {
+  const updateMatch = useCallback(async (matchId: string, data: { title?: string; venue?: string; location?: string; date?: string; time?: string; cost?: number; maxPlayers?: number; description?: string }): Promise<boolean> => {
     try {
       const { match: updated } = await api.updateMatch(matchId, data);
       setMatches((prev) => {
@@ -767,6 +767,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             ...m,
             title: updated.title ?? m.title,
             venue: updated.venue ?? m.venue,
+            location: updated.location,
             date: updated.date ? new Date(updated.date) : m.date,
             time: updated.time ?? m.time,
             cost: updated.cost ?? m.cost,
