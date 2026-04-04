@@ -59,5 +59,7 @@ export async function sendNotification(
 
   const tokens = tokenRows.map((r) => r.token).filter((t) => t.startsWith("ExponentPushToken"));
 
-  await sendExpoPush(tokens, { title, body, data: relatedId ? { relatedId } : {} });
+  const data: Record<string, string> = { type };
+  if (relatedId) data["relatedId"] = relatedId;
+  await sendExpoPush(tokens, { title, body, data });
 }

@@ -673,6 +673,26 @@ router.put("/matches/:id/attendance", requireAuth, async (req: AuthRequest, res:
       eq(matchPlayersTable.userId, body.userId),
     ));
 
+  if (body.userId !== req.user.userId) {
+    if (attendanceStatus === "present") {
+      await sendNotification(
+        body.userId,
+        "match",
+        "تم تأكيد حضورك ✅",
+        `المنظّم أكّد حضورك في مباراة "${match.title}"`,
+        matchId,
+      );
+    } else if (attendanceStatus === "absent") {
+      await sendNotification(
+        body.userId,
+        "match",
+        "تم رفض حضورك ❌",
+        `المنظّم لم يؤكّد حضورك في مباراة "${match.title}"`,
+        matchId,
+      );
+    }
+  }
+
   res.json({ success: true });
 });
 
@@ -790,6 +810,12 @@ router.post("/matches/:id/rate", requireAuth, async (req: AuthRequest, res: Resp
     }
 
     const VALID_TYPES = ["artist", "rock", "bolt"] as const;
+    const BADGE_LABELS: Record<string, string> = { artist: "فنان 🎨", rock: "صخرة 💪", bolt: "صاعقة ⚡" };
+
+    const raterUser = await db.query.usersTable.findFirst({ where: eq(usersTable.id, raterId) });
+    const raterName = raterUser?.name ?? "لاعب";
+
+    const notifiedUsers = new Set<string>();
     for (const [ratedId, type] of Object.entries(body.ratings)) {
       if (!VALID_TYPES.includes(type as typeof VALID_TYPES[number])) continue;
       if (ratedId === raterId) continue;
@@ -821,6 +847,18 @@ router.post("/matches/:id/rate", requireAuth, async (req: AuthRequest, res: Resp
           score: 5,
           ratingType: type,
         });
+
+        if (!notifiedUsers.has(ratedId)) {
+          notifiedUsers.add(ratedId);
+          const badgeLabel = BADGE_LABELS[type] ?? type;
+          await sendNotification(
+            ratedId,
+            "rating",
+            "حصلت على تقييم جديد! ⭐",
+            `${raterName} منحك شارة "${badgeLabel}" في مباراة "${match.title}"`,
+            matchId,
+          );
+        }
       }
     }
     res.json({ success: true });

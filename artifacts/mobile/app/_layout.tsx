@@ -6,9 +6,9 @@ import {
   useFonts,
 } from "@expo-google-fonts/cairo";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import { I18nManager, NativeModules, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -36,8 +36,23 @@ SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient();
 setQueryClientRef(queryClient);
 
+function navigateFromNotification(data: Record<string, unknown>) {
+  const relatedId = typeof data["relatedId"] === "string" ? data["relatedId"] : undefined;
+  const type = typeof data["type"] === "string" ? data["type"] : undefined;
+
+  if (!relatedId) return;
+
+  if (type === "group") {
+    router.push({ pathname: "/group-detail", params: { id: relatedId } });
+  } else {
+    router.push({ pathname: "/match-details", params: { id: relatedId } });
+  }
+}
+
 function PushNotificationManager() {
   const { user } = useApp();
+  const responseListenerRef = useRef<{ remove: () => void } | null>(null);
+
   const registerToken = useCallback(async (token: string) => {
     try {
       await api.registerPushToken(token);
@@ -45,6 +60,35 @@ function PushNotificationManager() {
     }
   }, []);
   usePushNotifications(!!user, registerToken);
+
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+
+    async function setupNotificationResponseListener() {
+      try {
+        const Notifications = await import("expo-notifications");
+
+        const lastResponse = await Notifications.getLastNotificationResponseAsync();
+        if (lastResponse) {
+          const data = lastResponse.notification.request.content.data as Record<string, unknown>;
+          navigateFromNotification(data);
+        }
+
+        responseListenerRef.current = Notifications.addNotificationResponseReceivedListener((response) => {
+          const data = response.notification.request.content.data as Record<string, unknown>;
+          navigateFromNotification(data);
+        });
+      } catch {
+      }
+    }
+
+    setupNotificationResponseListener();
+
+    return () => {
+      responseListenerRef.current?.remove();
+    };
+  }, []);
+
   return null;
 }
 
