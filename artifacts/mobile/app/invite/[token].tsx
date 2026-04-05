@@ -92,8 +92,12 @@ export default function InviteScreen() {
     if (!token || !inviteData) return;
     setAccepting(true);
     try {
-      await acceptInvite(token);
-      setAccepted(true);
+      const result = await acceptInvite(token);
+      if (result.success) {
+        setAccepted(true);
+      } else {
+        setError(result.error ?? "فشل قبول الدعوة، يرجى المحاولة مجدداً");
+      }
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : "فشل قبول الدعوة";
       setError(errorMsg);

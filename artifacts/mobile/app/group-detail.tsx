@@ -72,7 +72,9 @@ export default function GroupDetailScreen() {
   const [fetchFailed, setFetchFailed] = useState(false);
 
   useEffect(() => {
-    if (!group && id) {
+    if (!id) return;
+    const needsDetailFetch = !group || !group.members || group.members.length < group.memberCount;
+    if (needsDetailFetch) {
       setLoadingGroup(true);
       setFetchFailed(false);
       fetchGroupById(id)
