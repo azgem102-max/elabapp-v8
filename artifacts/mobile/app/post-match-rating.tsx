@@ -1,4 +1,6 @@
-import { useApp, RatingType, reliabilityColor, formatDate, sportLabel } from "@/context/AppContext";
+import { useApp, RatingType, reliabilityColor, formatDate, sportLabel, MatchPlayer, AttendanceStatus, PaymentStatus } from "@/context/AppContext";
+import type { Match } from "@/context/AppContext";
+import { api } from "@/services/api";
 import { useColors } from "@/hooks/useColors";
 import { neu, BG } from "@/constants/neu";
 import { getSportTheme } from "@/constants/sportTheme";
@@ -8,8 +10,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useRef, useState } from "react";
-import { Alert, Animated, DimensionValue, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Alert, Animated, DimensionValue, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const RATING_OPTIONS: {
@@ -58,7 +60,10 @@ export default function PostMatchRatingScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 34 : insets.bottom;
 
-  const match = matches.find((m) => m.id === id);
+  const contextMatch = matches.find((m) => m.id === id);
+  const [apiMatch, setApiMatch] = useState<Match | null>(null);
+  const [loadingMatch, setLoadingMatch] = useState(!!id);
+  const [fetchError, setFetchError] = useState(false);
   const [ratings, setRatings] = useState<Record<string, RatingType | null>>({});
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -67,7 +72,81 @@ export default function PostMatchRatingScreen() {
   const successScale = useRef(new Animated.Value(0)).current;
   const successOpacity = useRef(new Animated.Value(0)).current;
 
-  if (!match) return null;
+  useEffect(() => {
+    if (!id) {
+      setLoadingMatch(false);
+      return;
+    }
+    setLoadingMatch(true);
+    setFetchError(false);
+    api.getMatch(id).then((res) => {
+      const m = res.match;
+      const players: MatchPlayer[] = (m.players ?? []).map((p) => ({
+        id: p.id,
+        nickname: p.nickname,
+        sports: [],
+        sportProfiles: {},
+        matchesPlayed: p.matchesPlayed ?? 0,
+        reliability: p.reliability,
+        badges: p.badges ?? [],
+        rating: { artist: 0, rock: 0, bolt: 0 },
+        attendance: p.attendance as AttendanceStatus,
+        paymentStatus: p.paymentStatus as PaymentStatus,
+        position: p.position,
+      }));
+      setApiMatch({
+        id: m.id,
+        title: m.title,
+        sport: m.sport as Match["sport"],
+        date: new Date(m.date),
+        time: m.time,
+        venue: m.venue,
+        location: m.location,
+        maxPlayers: m.maxPlayers,
+        cost: m.cost,
+        isPublic: m.isPublic,
+        organizerId: m.organizerId,
+        organizerName: m.organizerName,
+        organizerReliability: m.organizerReliability,
+        players,
+        status: m.status as Match["status"],
+        joinedByCurrentUser: m.joinedByCurrentUser ?? contextMatch?.joinedByCurrentUser ?? false,
+        sessionType: m.sessionType,
+        matchFormat: m.matchFormat,
+        description: m.description,
+        invitedGroupId: m.invitedGroupId,
+      });
+    }).catch(() => {
+      if (!contextMatch) setFetchError(true);
+    }).finally(() => setLoadingMatch(false));
+  }, [id]);
+
+  const match = apiMatch ?? contextMatch;
+
+  if (loadingMatch && !match) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "transparent" }}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
+  if (fetchError || !match) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 16, paddingHorizontal: 32, backgroundColor: "transparent" }}>
+        <Ionicons name="wifi-outline" size={48} color={colors.mutedForeground} />
+        <Text style={{ color: colors.onSurface, fontFamily: "Cairo_700Bold", fontSize: 16, textAlign: "center" }}>
+          تعذّر تحميل بيانات المباراة
+        </Text>
+        <Pressable
+          onPress={() => router.back()}
+          style={{ backgroundColor: colors.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 24 }}
+        >
+          <Text style={{ color: "#fff", fontFamily: "Cairo_700Bold", fontSize: 14 }}>العودة</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   const sportTheme = getSportTheme(match.sport);
   const currentUserId = user?.id ?? "currentUser";
