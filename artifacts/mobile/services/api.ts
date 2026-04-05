@@ -50,6 +50,8 @@ export async function getSavedUserId(): Promise<string | null> {
   return AsyncStorage.getItem(USER_ID_KEY);
 }
 
+const API_TIMEOUT_MS = 15000;
+
 async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const url = `${API_BASE}${path}`;
   const token = await getToken();
@@ -59,10 +61,29 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   };
   if (isGet) merged["Cache-Control"] = "no-cache";
   if (token) merged["Authorization"] = `Bearer ${token}`;
-  const response = await fetch(url, {
-    ...options,
-    headers: merged,
-  });
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers: merged,
+      signal: controller.signal,
+    });
+  } catch (err: unknown) {
+    clearTimeout(timeoutId);
+    if (
+      controller.signal.aborted ||
+      (err instanceof Error && err.name === "AbortError") ||
+      (err instanceof DOMException && err.name === "AbortError")
+    ) {
+      throw new ApiError(0, "انتهت مهلة الاتصال. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
+    }
+    throw new ApiError(0, "تعذّر الاتصال بالخادم. تحقق من اتصالك بالإنترنت.");
+  }
+  clearTimeout(timeoutId);
   if (response.status === 401) {
     await clearToken();
     throw new ApiError(401, "انتهت جلستك، يرجى تسجيل الدخول مجدداً");

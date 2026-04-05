@@ -103,6 +103,7 @@ export default function ProfileSetupScreen() {
   const [selectedSports, setSelectedSports] = useState<SportType[]>([]);
   const [skillLevels, setSkillLevels] = useState<Partial<Record<SportType, SkillLevel>>>({});
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const slideAnim = useRef(new Animated.Value(0)).current;
 
@@ -140,13 +141,16 @@ export default function ProfileSetupScreen() {
     const savedUserId = await getSavedUserId();
 
     const primarySkillLevel = selectedSports.length > 0 ? skillLevels[selectedSports[0]] : undefined;
+    setSaveError("");
     try {
       await api.updateProfile({
         name: nickname.trim(),
         sports: selectedSports,
         skillLevel: primarySkillLevel,
       });
-    } catch {
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "تعذّر حفظ البيانات. سيتم المتابعة محلياً.";
+      setSaveError(msg);
     }
 
     const userObj: Player = {
@@ -168,15 +172,16 @@ export default function ProfileSetupScreen() {
   return (
     <KeyboardAvoidingView style={[styles.container, { backgroundColor: "transparent" }]} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <View style={[styles.topBar, { paddingTop: topPad + 16, paddingHorizontal: 24 }]}>
-        {step > 0 && (
-          <Pressable onPress={() => goToStep(step - 1)} style={[styles.backBtn, neu.raisedSm, { backgroundColor: BG }]}>
-            <Ionicons name="chevron-forward" size={20} color="#212529" />
-          </Pressable>
-        )}
+        <Pressable
+          onPress={() => step > 0 ? goToStep(step - 1) : router.back()}
+          style={[styles.backBtn, neu.raisedSm, { backgroundColor: BG }]}
+        >
+          <Ionicons name="chevron-forward" size={20} color="#212529" />
+        </Pressable>
         <View style={{ flex: 1 }}>
           <StepperIndicator currentStep={step} totalSteps={2} />
         </View>
-        {step > 0 && <View style={{ width: 42 }} />}
+        <View style={{ width: 42 }} />
       </View>
 
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: botPad + 40 }]} showsVerticalScrollIndicator={false}>
@@ -202,7 +207,7 @@ export default function ProfileSetupScreen() {
                   <TextInput
                     style={[styles.input, { color: "#212529", fontFamily: "Cairo_600SemiBold" }]}
                     value={nickname}
-                    onChangeText={setNickname}
+                    onChangeText={(t) => { setNickname(t); setSaveError(""); }}
                     onFocus={() => setNicknameFocused(true)}
                     onBlur={() => setNicknameFocused(false)}
                     placeholder="مثال: الصخرة، الغزال، الحارس..."
@@ -210,6 +215,13 @@ export default function ProfileSetupScreen() {
                     textAlign="right"
                     maxLength={20}
                   />
+                </View>
+                <View style={styles.nicknameHintRow}>
+                  <Text style={[styles.nicknameHint, { color: nickname.trim().length > 0 && nickname.trim().length < 2 ? "#EF6C00" : "#ADB5BD" }]}>
+                    {nickname.trim().length > 0 && nickname.trim().length < 2
+                      ? "الاسم قصير جداً (٢ أحرف على الأقل)"
+                      : `${nickname.trim().length}/20`}
+                  </Text>
                 </View>
               </View>
             </>
@@ -279,6 +291,13 @@ export default function ProfileSetupScreen() {
           )}
         </Animated.View>
 
+        {!!saveError && (
+          <View style={styles.saveErrorBox}>
+            <Ionicons name="cloud-offline-outline" size={16} color="#EF6C00" />
+            <Text style={styles.saveErrorText}>{saveError}</Text>
+          </View>
+        )}
+
         <Pressable
           style={[styles.btnWrapper, canContinue ? {} : [neu.inset, { backgroundColor: BG }]]}
           onPress={handleContinue}
@@ -346,6 +365,14 @@ const styles = StyleSheet.create({
   levelsRow: { flexDirection: "row", gap: 10 },
   levelChip: { flex: 1, paddingVertical: 13, borderRadius: 50, alignItems: "center" },
   levelText: { fontSize: 14, fontFamily: "Cairo_600SemiBold" },
+  nicknameHintRow: { alignItems: "flex-end", marginTop: -4 },
+  nicknameHint: { fontSize: 12, fontFamily: "Cairo_400Regular" },
+  saveErrorBox: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    backgroundColor: "#EF6C0015", paddingHorizontal: 14, paddingVertical: 10,
+    borderRadius: 12,
+  },
+  saveErrorText: { flex: 1, fontSize: 12, fontFamily: "Cairo_600SemiBold", color: "#EF6C00", textAlign: "right" },
   btnWrapper: { borderRadius: 50, overflow: "hidden", marginTop: 8 },
   btn: { paddingVertical: 16, borderRadius: 50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   btnText: { fontSize: 17, fontFamily: "Cairo_700Bold" },

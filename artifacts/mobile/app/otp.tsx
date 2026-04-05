@@ -133,6 +133,7 @@ export default function OtpScreen() {
 
   useEffect(() => {
     startTimer();
+    setTimeout(() => refs[0].current?.focus(), 300);
   }, []);
 
   useEffect(() => {
@@ -141,14 +142,41 @@ export default function OtpScreen() {
     return () => clearInterval(t);
   }, [countdown]);
 
+  const autoVerifyRef = useRef(false);
+
   function handleChange(val: string, idx: number) {
     const digits = val.replace(/[^0-9]/g, "");
+
+    if (digits.length >= 4 && idx === 0) {
+      const pasted = digits.slice(0, 4).split("");
+      const newOtp = [pasted[0] ?? "", pasted[1] ?? "", pasted[2] ?? "", pasted[3] ?? ""];
+      setOtp(newOtp);
+      setError("");
+      refs[3].current?.focus();
+      if (newOtp.join("").length === 4) {
+        autoVerifyRef.current = true;
+      }
+      return;
+    }
+
     const newOtp = [...otp];
     newOtp[idx] = digits.slice(-1);
     setOtp(newOtp);
     setError("");
-    if (digits && idx < 3) refs[idx + 1].current?.focus();
+    if (digits && idx < 3) {
+      refs[idx + 1].current?.focus();
+    }
+    if (newOtp.join("").length === 4) {
+      autoVerifyRef.current = true;
+    }
   }
+
+  useEffect(() => {
+    if (autoVerifyRef.current && otp.join("").length === 4 && !loading) {
+      autoVerifyRef.current = false;
+      handleVerify();
+    }
+  }, [otp]);
 
   function handleKeyPress(e: { nativeEvent: { key: string } }, idx: number) {
     if (e.nativeEvent.key === "Backspace" && !otp[idx] && idx > 0) {

@@ -85,7 +85,14 @@ export default function PhoneScreen() {
           <TextInput
             style={[styles.input, { color: colors.onSurface, fontFamily: "Cairo_600SemiBold" }]}
             value={phone}
-            onChangeText={(t) => { setPhone(t.replace(/[^0-9\s]/g, "")); setError(""); }}
+            onChangeText={(t) => {
+              let cleaned = t.replace(/[^0-9\s+]/g, "");
+              cleaned = cleaned.replace(/^\+966\s*/, "0");
+              cleaned = cleaned.replace(/^966/, "0");
+              cleaned = cleaned.replace(/[^0-9\s]/g, "");
+              setPhone(cleaned);
+              setError("");
+            }}
             placeholder="05X XXX XXXX"
             placeholderTextColor={colors.mutedForeground}
             keyboardType="phone-pad"
