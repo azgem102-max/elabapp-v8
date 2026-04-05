@@ -133,7 +133,8 @@ export default function OtpScreen() {
 
   useEffect(() => {
     startTimer();
-    setTimeout(() => refs[0].current?.focus(), 300);
+    const focusTimeout = setTimeout(() => refs[0].current?.focus(), 300);
+    return () => clearTimeout(focusTimeout);
   }, []);
 
   useEffect(() => {

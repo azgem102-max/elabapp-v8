@@ -74,11 +74,11 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
     });
   } catch (err: unknown) {
     clearTimeout(timeoutId);
-    if (
+    const isAbort =
       controller.signal.aborted ||
       (err instanceof Error && err.name === "AbortError") ||
-      (err instanceof DOMException && err.name === "AbortError")
-    ) {
+      (typeof DOMException !== "undefined" && err instanceof DOMException && err.name === "AbortError");
+    if (isAbort) {
       throw new ApiError(0, "انتهت مهلة الاتصال. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
     }
     throw new ApiError(0, "تعذّر الاتصال بالخادم. تحقق من اتصالك بالإنترنت.");
