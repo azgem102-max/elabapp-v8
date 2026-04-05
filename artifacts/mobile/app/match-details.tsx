@@ -359,16 +359,18 @@ export default function MatchDetailsScreen() {
         <View style={styles.heroMetaRow}>
           <HeroMetaBadge icon="time-outline" text={match.time} />
           <HeroMetaBadge icon="calendar-outline" text={formatDate(match.date)} />
-          <Pressable
-            style={[styles.heroMetaBadge, styles.heroMetaBadgeMap]}
-            onPress={() => {
-              if (match.location) Linking.openURL(match.location);
-            }}
-          >
-            <Ionicons name="location" size={13} color="#fff" />
-            <Text style={styles.heroMetaText} numberOfLines={1}>{match.venue}</Text>
-            {match.location ? <Ionicons name="map-outline" size={12} color="#ffffff80" /> : null}
-          </Pressable>
+          {match.location ? (
+            <Pressable
+              style={[styles.heroMetaBadge, styles.heroMetaBadgeMap]}
+              onPress={() => Linking.openURL(match.location!)}
+            >
+              <Ionicons name="location" size={13} color="#fff" />
+              <Text style={styles.heroMetaText} numberOfLines={1}>{match.venue}</Text>
+              <Ionicons name="map-outline" size={12} color="#ffffff80" />
+            </Pressable>
+          ) : (
+            <HeroMetaBadge icon="location-outline" text={match.venue} />
+          )}
         </View>
 
         <View style={styles.heroStatsBar}>

@@ -282,6 +282,12 @@ export default function ProfileScreen() {
             <Text style={[styles.subtext, { color: colors.mutedForeground }]}>
               {relValue > 0 ? `موثوقية ${relValue}%` : "عضو جديد"}
             </Text>
+            {user.phone ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 }}>
+                <Text style={[styles.subtext, { color: colors.mutedForeground }]}>{user.phone}</Text>
+                <Ionicons name="call-outline" size={13} color={colors.mutedForeground} />
+              </View>
+            ) : null}
           </View>
         </View>
 

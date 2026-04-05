@@ -619,11 +619,24 @@ export default function ManageMatchScreen() {
                         { backgroundColor: player.paymentStatus === "paid" ? "#22C55E10" : colors.surfaceContainerHigh },
                       ]}
                       onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                         const newStatus: PaymentStatus = player.paymentStatus === "paid" ? "pending" : "paid";
-                        const prev = apiMatch;
-                        setApiMatch((p) => p ? { ...p, players: p.players.map((pl) => pl.id === player.id ? { ...pl, paymentStatus: newStatus } : pl) } : p);
-                        updatePayment(match.id, player.id, newStatus).then((ok) => { if (ok) refetchMatch(); else setApiMatch(prev); });
+                        const actionLabel = newStatus === "paid" ? "تأكيد الدفع" : "إلغاء الدفع";
+                        const actionMsg = newStatus === "paid"
+                          ? `هل تريد تسجيل دفع "${player.nickname}"؟`
+                          : `هل تريد إلغاء دفع "${player.nickname}"؟`;
+                        Alert.alert(actionLabel, actionMsg, [
+                          { text: "تراجع", style: "cancel" },
+                          {
+                            text: "تأكيد",
+                            style: newStatus === "pending" ? "destructive" : "default",
+                            onPress: () => {
+                              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                              const prev = apiMatch;
+                              setApiMatch((p) => p ? { ...p, players: p.players.map((pl) => pl.id === player.id ? { ...pl, paymentStatus: newStatus } : pl) } : p);
+                              updatePayment(match.id, player.id, newStatus).then((ok) => { if (ok) refetchMatch(); else setApiMatch(prev); });
+                            },
+                          },
+                        ]);
                       }}
                     >
                       <Ionicons

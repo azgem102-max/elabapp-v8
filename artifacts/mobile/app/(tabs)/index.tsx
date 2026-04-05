@@ -17,6 +17,7 @@ import {
   Alert,
   Animated,
   FlatList,
+  Modal,
   NativeSyntheticEvent,
   NativeScrollEvent,
   Platform,
@@ -584,30 +585,41 @@ export default function HomeScreen() {
                 </View>
 
                 {showSortDropdown && (
-                  <View style={[styles.sortDropdown, neu.raised, { backgroundColor: colors.surfaceContainerLow }]}>
-                    {SORT_OPTIONS.map((opt) => (
-                      <Pressable
-                        key={opt.key}
-                        style={[
-                          styles.sortOption,
-                          sort === opt.key && { backgroundColor: colors.surfaceContainerHigh },
-                        ]}
-                        onPress={() => {
-                          setSort(opt.key);
-                          setShowSortDropdown(false);
-                        }}
-                      >
-                        <Ionicons
-                          name={sort === opt.key ? "checkmark-circle" : "ellipse-outline"}
-                          size={16}
-                          color={sort === opt.key ? colors.primary : colors.mutedForeground}
-                        />
-                        <Text style={[styles.sortOptionText, { color: sort === opt.key ? colors.primary : colors.onSurface }]}>
-                          {opt.label}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
+                  <Modal
+                    transparent
+                    visible={showSortDropdown}
+                    animationType="none"
+                    onRequestClose={() => setShowSortDropdown(false)}
+                  >
+                    <Pressable
+                      style={styles.sortBackdrop}
+                      onPress={() => setShowSortDropdown(false)}
+                    />
+                    <View style={[styles.sortDropdown, neu.raised, { backgroundColor: colors.surfaceContainerLow }]}>
+                      {SORT_OPTIONS.map((opt) => (
+                        <Pressable
+                          key={opt.key}
+                          style={[
+                            styles.sortOption,
+                            sort === opt.key && { backgroundColor: colors.surfaceContainerHigh },
+                          ]}
+                          onPress={() => {
+                            setSort(opt.key);
+                            setShowSortDropdown(false);
+                          }}
+                        >
+                          <Ionicons
+                            name={sort === opt.key ? "checkmark-circle" : "ellipse-outline"}
+                            size={16}
+                            color={sort === opt.key ? colors.primary : colors.mutedForeground}
+                          />
+                          <Text style={[styles.sortOptionText, { color: sort === opt.key ? colors.primary : colors.onSurface }]}>
+                            {opt.label}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </Modal>
                 )}
               </View>
             );
@@ -1003,10 +1015,21 @@ const styles = StyleSheet.create({
   },
   sortBtnText: { fontSize: 11, fontFamily: "Cairo_600SemiBold", flexShrink: 1 },
 
+  sortBackdrop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
   sortDropdown: {
+    position: "absolute",
+    top: 120,
+    right: 16,
+    left: 16,
     borderRadius: 18,
     overflow: "hidden",
-    marginBottom: 8,
+    zIndex: 999,
   },
   sortOption: {
     flexDirection: "row",

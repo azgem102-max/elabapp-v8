@@ -283,7 +283,10 @@ export default function CreateGroupScreen() {
 
         {/* Description Input */}
         <View style={styles.section}>
-          <Text style={[styles.sectionLabel, { color: colors.onSurface }]}>وصف المجموعة</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
+            <Text style={[styles.sectionLabel, { color: colors.onSurface }]}>وصف المجموعة</Text>
+            <Text style={{ color: colors.destructive, fontSize: 14, fontFamily: "Cairo_700Bold" }}>*</Text>
+          </View>
           <Animated.View
             style={[
               styles.softTextareaWrap,
