@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
+  I18nManager,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -70,7 +71,7 @@ export default function PhoneScreen() {
     >
       <View style={[styles.inner, { paddingTop: topPad + 20, paddingBottom: botPad + 24 }]}>
         <Pressable onPress={() => router.back()} style={[styles.backBtn, neu.raisedSm]}>
-          <Ionicons name="chevron-forward" size={22} color={colors.onSurface} />
+          <Ionicons name={I18nManager.isRTL ? "chevron-forward" : "chevron-back"} size={22} color={colors.onSurface} />
         </Pressable>
 
         <View style={styles.header}>

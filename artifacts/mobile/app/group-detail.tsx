@@ -12,6 +12,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  I18nManager,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -319,7 +320,7 @@ export default function GroupDetailScreen() {
       >
         <View style={styles.heroHeader}>
           <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <Ionicons name="chevron-forward" size={24} color="#fff" />
+            <Ionicons name={I18nManager.isRTL ? "chevron-forward" : "chevron-back"} size={24} color="#fff" />
           </Pressable>
           <View style={styles.heroHeaderActions}>
             <Pressable
@@ -869,8 +870,8 @@ const styles = StyleSheet.create({
   },
   nextActivityAccent: {
     width: 5,
-    borderTopLeftRadius: 0,
-    borderBottomLeftRadius: 0,
+    borderTopStartRadius: 0,
+    borderBottomStartRadius: 0,
   },
   nextActivityContent: {
     flex: 1,
@@ -1110,8 +1111,8 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modalCard: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopStartRadius: 24,
+    borderTopEndRadius: 24,
     padding: 20,
     maxHeight: "70%",
     gap: 16,

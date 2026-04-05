@@ -395,8 +395,8 @@ export default function HomeScreen() {
           styles.headerGlass,
           {
             paddingTop: topPad + 12,
-            borderBottomLeftRadius: 20,
-            borderBottomRightRadius: 20,
+            borderBottomStartRadius: 20,
+            borderBottomEndRadius: 20,
           },
           {
             backgroundColor: headerOpacity.interpolate({
@@ -1214,7 +1214,7 @@ const styles = StyleSheet.create({
 
   fab: {
     position: "absolute",
-    right: 20,
+    end: 20,
     width: 58,
     height: 58,
     borderRadius: 29,

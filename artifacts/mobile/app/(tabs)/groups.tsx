@@ -461,7 +461,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: "0px 8px 32px rgba(0,0,0,0.12), 0px 2px 8px rgba(0,0,0,0.08)" },
       default: {
-        shadowColor: "rgba(0,0,0,0.6)",
+        shadowColor: "#000000",
         shadowOffset: { width: 0, height: 8 },
         shadowOpacity: 0.12,
         shadowRadius: 32,
@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
   fab: {
     position: "absolute",
     bottom: 100,
-    left: 20,
+    end: 20,
     width: 56,
     height: 56,
     borderRadius: 28,
@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: "0px 8px 24px rgba(0,0,0,0.18), 0px 3px 8px rgba(0,0,0,0.10)" },
       default: {
-        shadowColor: "rgba(0,0,0,0.6)",
+        shadowColor: "#000000",
         shadowOffset: { width: 0, height: 8 },
         shadowOpacity: 0.18,
         shadowRadius: 24,

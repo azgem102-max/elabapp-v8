@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 24,
     minWidth: 200,
-    shadowColor: "rgba(0,0,0,0.6)",
+    shadowColor: "#000000",
     shadowOffset: {
       width: 0,
       height: 2,
@@ -236,8 +236,8 @@ const styles = StyleSheet.create({
   modalContainer: {
     width: "100%",
     height: "90%",
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    borderTopStartRadius: 16,
+    borderTopEndRadius: 16,
   },
   modalHeader: {
     flexDirection: "row",

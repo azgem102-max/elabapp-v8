@@ -196,14 +196,14 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   sheet: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopStartRadius: 28,
+    borderTopEndRadius: 28,
     paddingTop: 12,
     paddingHorizontal: 24,
     gap: 16,
     alignItems: "center",
     ...Platform.select({
-      ios: { shadowColor: "rgba(0,0,0,0.6)", shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.12, shadowRadius: 20 },
+      ios: { shadowColor: "#000000", shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.12, shadowRadius: 20 },
       android: { elevation: 20 },
     }),
   },

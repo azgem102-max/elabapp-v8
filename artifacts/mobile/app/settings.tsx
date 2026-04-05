@@ -11,6 +11,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Animated,
+  I18nManager,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -247,7 +248,7 @@ export default function SettingsScreen() {
             onPress={() => router.back()}
             style={[styles.backBtn, neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }]}
           >
-            <Ionicons name="chevron-forward" size={22} color={colors.onSurface} />
+            <Ionicons name={I18nManager.isRTL ? "chevron-forward" : "chevron-back"} size={22} color={colors.onSurface} />
           </Pressable>
         </View>
       </GlassScreenHeader>
@@ -636,7 +637,7 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 11,
     backgroundColor: "#FFFFFF",
-    shadowColor: "rgba(0,0,0,0.6)",
+    shadowColor: "#000000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.15,
     shadowRadius: 3,
@@ -717,8 +718,8 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modalSheet: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopStartRadius: 28,
+    borderTopEndRadius: 28,
     overflow: "hidden",
     maxHeight: "90%",
   },

@@ -13,7 +13,7 @@ import { Platform } from "react-native";
 
 import { glassColors, glassRadius } from "./glassTheme";
 
-const ON_SURFACE = "rgba(33, 37, 41, 1)";
+const ON_SURFACE = "#212529";
 const SHADOW_SM = "rgba(33, 37, 41, 0.05)";
 const SHADOW_MD = "rgba(33, 37, 41, 0.08)";
 

@@ -39,7 +39,7 @@ const footballTheme: SportCardTheme = {
   containerStyle: Platform.select({
     web: { boxShadow: `0px 4px 32px rgba(46, 125, 50, 0.05), 0px 1px 4px rgba(46, 125, 50, 0.05)` },
     default: {
-      shadowColor: "rgba(46, 125, 50, 1)",
+      shadowColor: "#2E7D32",
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.05,
       shadowRadius: 32,
@@ -72,7 +72,7 @@ const padelTheme: SportCardTheme = {
       backdropFilter: "blur(20px)",
     },
     default: {
-      shadowColor: "rgba(2, 136, 209, 1)",
+      shadowColor: "#0288D1",
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.05,
       shadowRadius: 32,
@@ -102,7 +102,7 @@ const tennisTheme: SportCardTheme = {
   containerStyle: Platform.select({
     web: { boxShadow: `0px 4px 32px rgba(239, 108, 0, 0.05), 0px 1px 4px rgba(239, 108, 0, 0.05)` },
     default: {
-      shadowColor: "rgba(239, 108, 0, 1)",
+      shadowColor: "#EF6C00",
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.05,
       shadowRadius: 32,
