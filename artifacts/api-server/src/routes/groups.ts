@@ -809,6 +809,30 @@ router.post("/groups/:id/messages", requireAuth, async (req: AuthRequest, res: R
     text: body.text.trim(),
   }).returning();
 
+  const allMembers = await db
+    .select()
+    .from(groupMembersTable)
+    .where(eq(groupMembersTable.groupId, groupId));
+
+  const senderName = sender?.name ?? "مستخدم";
+  const messagePreview = body.text.trim().length > 60
+    ? body.text.trim().slice(0, 60) + "…"
+    : body.text.trim();
+
+  await Promise.allSettled(
+    allMembers
+      .filter((m) => m.userId !== userId)
+      .map((m) =>
+        sendNotification(
+          m.userId,
+          "group",
+          `رسالة جديدة في ${group.name}`,
+          `${senderName}: ${messagePreview}`,
+          groupId,
+        )
+      )
+  );
+
   res.status(201).json({
     success: true,
     message: {
