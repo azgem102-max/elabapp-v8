@@ -177,6 +177,7 @@ export default function CreateMatchScreen() {
   const [matchFormat, setMatchFormat] = useState<"single" | "double">("double");
   const [maxPlayers, setMaxPlayers] = useState(10);
   const [cost, setCost] = useState("50");
+  const [skillLevel, setSkillLevel] = useState<"beginner" | "intermediate" | "advanced" | "professional" | null>(null);
   const [selectedGroupId, setSelectedGroupId] = useState<string | undefined>(initialGroupId);
   const [venueUrlError, setVenueUrlError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -319,6 +320,7 @@ export default function CreateMatchScreen() {
         status: "upcoming",
         sessionType,
         matchFormat: isPadelOrTennis ? matchFormat : undefined,
+        skillLevel: skillLevel ?? undefined,
         description: description.trim() || undefined,
         invitedGroupId: isPublic ? undefined : selectedGroupId,
       });
@@ -756,6 +758,34 @@ export default function CreateMatchScreen() {
                       <Ionicons name="information-circle-outline" size={18} color={accentColor} />
                     </View>
                   )}
+                </View>
+
+                <View style={{ gap: 8 }}>
+                  <Text style={[styles.sectionLabel, { color: colors.onSurface }]}>مستوى اللاعب (اختياري)</Text>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                    {([
+                      { key: "beginner", label: "مبتدئ" },
+                      { key: "intermediate", label: "متوسط" },
+                      { key: "advanced", label: "متقدم" },
+                      { key: "professional", label: "احترافي" },
+                    ] as const).map((item) => (
+                      <Pressable
+                        key={item.key}
+                        style={[
+                          styles.timeChip,
+                          skillLevel === item.key
+                            ? { backgroundColor: accentColor }
+                            : [neu.raisedSm, { backgroundColor: colors.surfaceContainerHigh }],
+                        ]}
+                        onPress={() => {
+                          setSkillLevel(skillLevel === item.key ? null : item.key);
+                          Haptics.selectionAsync();
+                        }}
+                      >
+                        <Text style={[styles.timeText, { color: skillLevel === item.key ? "#fff" : colors.onSurfaceVariant }]}>{item.label}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
                 </View>
 
                 <SoftInput

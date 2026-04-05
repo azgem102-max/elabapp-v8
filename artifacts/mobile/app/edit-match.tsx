@@ -109,6 +109,9 @@ export default function EditMatchScreen() {
   const [showVenueSuggestions, setShowVenueSuggestions] = useState(false);
 
   const [maxPlayers, setMaxPlayers] = useState(match?.maxPlayers ?? 10);
+  const [skillLevel, setSkillLevel] = useState<"beginner" | "intermediate" | "advanced" | "professional" | null>(
+    (match?.skillLevel as "beginner" | "intermediate" | "advanced" | "professional" | null | undefined) ?? null
+  );
 
   const getInitialDateIndex = () => {
     if (!match) return null;
@@ -190,6 +193,7 @@ export default function EditMatchScreen() {
       cost: Number(cost),
       maxPlayers: match.sport === "football" ? maxPlayers : match.maxPlayers,
       description: description.trim() || undefined,
+      skillLevel: skillLevel,
     });
 
     setSaving(false);
@@ -387,6 +391,31 @@ export default function EditMatchScreen() {
               </Text>
             </View>
           )}
+
+          <View style={{ gap: 6 }}>
+            <Text style={[styles.label, { color: colors.onSurface }]}>مستوى اللاعب (اختياري)</Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {([
+                { key: "beginner", label: "مبتدئ" },
+                { key: "intermediate", label: "متوسط" },
+                { key: "advanced", label: "متقدم" },
+                { key: "professional", label: "احترافي" },
+              ] as const).map((item) => (
+                <Pressable
+                  key={item.key}
+                  style={[
+                    styles.timeChip,
+                    skillLevel === item.key
+                      ? { backgroundColor: sc }
+                      : [neu.raisedSm, { backgroundColor: colors.surfaceContainerHigh }],
+                  ]}
+                  onPress={() => setSkillLevel(skillLevel === item.key ? null : item.key)}
+                >
+                  <Text style={[styles.timeText, { color: skillLevel === item.key ? "#fff" : colors.onSurfaceVariant }]}>{item.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
 
           <SoftInput
             label="التكلفة لكل لاعب (ر.س)"

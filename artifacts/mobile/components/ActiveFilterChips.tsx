@@ -7,7 +7,8 @@ import type { MatchFilters } from "./FilterBottomSheet";
 const SKILL_LEVEL_LABELS: Record<string, string> = {
   beginner: "مبتدئ 🌱",
   intermediate: "متوسط ⚡",
-  advanced: "محترف 🏆",
+  advanced: "متقدم 🔥",
+  professional: "احترافي 🏆",
 };
 
 const TIME_OF_DAY_LABELS: Record<string, string> = {

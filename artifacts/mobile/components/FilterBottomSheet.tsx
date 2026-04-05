@@ -13,7 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
 import { neu } from "@/constants/neu";
 
-export type SkillLevel = "beginner" | "intermediate" | "advanced";
+export type SkillLevel = "beginner" | "intermediate" | "advanced" | "professional";
 export type TimeOfDay = "morning" | "afternoon" | "evening";
 
 export interface MatchFilters {
@@ -34,7 +34,8 @@ const SCREEN_HEIGHT = Dimensions.get("window").height;
 const SKILL_LEVELS: { key: SkillLevel; label: string; icon: string }[] = [
   { key: "beginner", label: "مبتدئ", icon: "🌱" },
   { key: "intermediate", label: "متوسط", icon: "⚡" },
-  { key: "advanced", label: "محترف", icon: "🏆" },
+  { key: "advanced", label: "متقدم", icon: "🔥" },
+  { key: "professional", label: "احترافي", icon: "🏆" },
 ];
 
 const TIME_OF_DAY: { key: TimeOfDay; label: string; icon: React.ComponentProps<typeof Ionicons>["name"] }[] = [

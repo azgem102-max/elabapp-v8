@@ -334,11 +334,12 @@ router.post("/matches", requireAuth, async (req: AuthRequest, res: Response) => 
     isPublic?: boolean;
     sessionType?: string;
     matchFormat?: string;
+    skillLevel?: string;
     invitedGroupId?: string;
     description?: string;
   };
 
-  const { title, sport, date, time, venue, location, maxPlayers, cost, isPublic, sessionType, matchFormat, invitedGroupId, description } = body;
+  const { title, sport, date, time, venue, location, maxPlayers, cost, isPublic, sessionType, matchFormat, skillLevel, invitedGroupId, description } = body;
 
   if (!title || !sport || !date || !time || !venue || maxPlayers === undefined || cost === undefined) {
     res.status(400).json({ success: false, error: "بيانات المباراة غير مكتملة" });
@@ -376,6 +377,11 @@ router.post("/matches", requireAuth, async (req: AuthRequest, res: Response) => 
     resolvedGroupId = invitedGroupId;
   }
 
+  const VALID_SKILL_LEVELS_MATCH = ["beginner", "intermediate", "advanced", "professional"] as const;
+  const resolvedSkillLevel = skillLevel && (VALID_SKILL_LEVELS_MATCH as readonly string[]).includes(skillLevel)
+    ? skillLevel as typeof VALID_SKILL_LEVELS_MATCH[number]
+    : null;
+
   const matchId = generateId("m_");
   await db.insert(matchesTable).values({
     id: matchId,
@@ -394,6 +400,7 @@ router.post("/matches", requireAuth, async (req: AuthRequest, res: Response) => 
     sessionType: sessionType ?? "match",
     description: description ?? null,
     matchFormat: (sport === "padel" || sport === "tennis") && (matchFormat === "single" || matchFormat === "double") ? matchFormat : null,
+    skillLevel: resolvedSkillLevel,
     status: "upcoming",
     invitedGroupId: resolvedGroupId,
   });
@@ -1002,6 +1009,7 @@ router.patch("/matches/:id", requireAuth, async (req: AuthRequest, res: Response
     cost: z.number().min(0, "التكلفة يجب أن تكون 0 أو أكثر").max(100000, "التكلفة تجاوزت الحد الأقصى").optional(),
     maxPlayers: z.number().int().min(2, "الحد الأدنى للاعبين هو 2").max(100, "الحد الأقصى للاعبين هو 100").optional(),
     description: z.string().max(500).nullable().optional(),
+    skillLevel: z.enum(["beginner", "intermediate", "advanced", "professional"]).nullable().optional(),
     status: z.enum(["completed"]).optional(),
   }).strict();
 
@@ -1030,6 +1038,7 @@ router.patch("/matches/:id", requireAuth, async (req: AuthRequest, res: Response
   }
   if (body.location !== undefined) updateData.location = body.location || "";
   if (body.description !== undefined) updateData.description = body.description || null;
+  if (body.skillLevel !== undefined) updateData.skillLevel = body.skillLevel;
   if (body.status === "completed") updateData.status = "completed";
 
   if (Object.keys(updateData).length === 0) {
