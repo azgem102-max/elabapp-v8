@@ -187,7 +187,7 @@ export default function EditMatchScreen() {
     const ok = await updateMatch(match.id, {
       title: title.trim(),
       venue: venue.trim(),
-      location: venueUrl.trim() || undefined,
+      location: venueUrl.trim() || null,
       date: dateStr,
       time: selectedTime,
       cost: Number(cost),

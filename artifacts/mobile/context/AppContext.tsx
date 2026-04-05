@@ -190,7 +190,7 @@ interface AppContextType {
   leaveMatch: (matchId: string) => Promise<void>;
   cancelMatch: (matchId: string) => Promise<boolean>;
   createMatch: (match: Omit<Match, "id" | "players" | "joinedByCurrentUser">) => Promise<string>;
-  updateMatch: (matchId: string, data: { title?: string; venue?: string; location?: string; date?: string; time?: string; cost?: number; maxPlayers?: number; description?: string; skillLevel?: "beginner" | "intermediate" | "advanced" | "professional" | null }) => Promise<boolean>;
+  updateMatch: (matchId: string, data: { title?: string; venue?: string; location?: string | null; date?: string; time?: string; cost?: number; maxPlayers?: number; description?: string; skillLevel?: "beginner" | "intermediate" | "advanced" | "professional" | null }) => Promise<boolean>;
   removeMatchPlayer: (matchId: string, playerId: string) => Promise<boolean>;
   updateAttendance: (matchId: string, userId: string, status: AttendanceStatus) => Promise<boolean>;
   updatePayment: (matchId: string, userId: string, status: PaymentStatus) => Promise<boolean>;
@@ -764,7 +764,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [persist]);
 
-  const updateMatch = useCallback(async (matchId: string, data: { title?: string; venue?: string; location?: string; date?: string; time?: string; cost?: number; maxPlayers?: number; description?: string; skillLevel?: "beginner" | "intermediate" | "advanced" | "professional" | null }): Promise<boolean> => {
+  const updateMatch = useCallback(async (matchId: string, data: { title?: string; venue?: string; location?: string | null; date?: string; time?: string; cost?: number; maxPlayers?: number; description?: string; skillLevel?: "beginner" | "intermediate" | "advanced" | "professional" | null }): Promise<boolean> => {
     try {
       const { match: updated } = await api.updateMatch(matchId, data);
       setMatches((prev) => {

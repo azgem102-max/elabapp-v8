@@ -238,7 +238,7 @@ export const api = {
       method: "DELETE",
     }),
 
-  updateMatch: (id: string, data: { title?: string; venue?: string; location?: string; date?: string; time?: string; cost?: number; maxPlayers?: number; description?: string; skillLevel?: "beginner" | "intermediate" | "advanced" | "professional" | null }) =>
+  updateMatch: (id: string, data: { title?: string; venue?: string; location?: string | null; date?: string; time?: string; cost?: number; maxPlayers?: number; description?: string; skillLevel?: "beginner" | "intermediate" | "advanced" | "professional" | null }) =>
     apiFetch<{ success: boolean; match: ApiMatch }>(`/matches/${id}`, {
       method: "PATCH",
       body: JSON.stringify(data),
