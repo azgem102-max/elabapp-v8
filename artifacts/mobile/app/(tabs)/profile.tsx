@@ -251,7 +251,7 @@ export default function ProfileScreen() {
   const avgRating = totalRatings > 0 ? (totalRatings / 3).toFixed(1) : "—";
 
   const menuItems = [
-    { icon: "create-outline" as const, label: "تعديل الملف الشخصي", route: "/settings", color: colors.primary, params: undefined },
+    { icon: "create-outline" as const, label: "تعديل الملف الشخصي", route: "/settings", color: colors.primary, params: { openEdit: "1" } },
     { icon: "notifications-outline" as const, label: "الإشعارات", route: "/notifications", color: colors.secondary, params: undefined },
     { icon: "settings-outline" as const, label: "الإعدادات", route: "/settings", color: colors.tertiary, params: undefined },
     { icon: "shield-outline" as const, label: "الشروط والخصوصية", route: "/settings", color: colors.mutedForeground, params: { scrollToAbout: "1" } },
