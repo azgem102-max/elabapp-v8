@@ -73,16 +73,17 @@ export function GlassInput({
   );
 
   const sportColor = sportTheme.primary;
-  const defaultUnderlineColor = isDark
-    ? glassColors.white[20]
-    : "rgba(138, 135, 120, 0.3)";
 
-  const underlineStyle = useAnimatedStyle(() => {
+  const defaultBorderColor = isDark
+    ? glassColors.white[20]
+    : "rgba(138, 135, 120, 0.35)";
+
+  const borderStyle = useAnimatedStyle(() => {
     "worklet";
     const isFocused = focusProgress.value > 0.5;
     return {
-      borderBottomWidth: isFocused ? 2 : 1,
-      borderBottomColor: isFocused ? sportColor : defaultUnderlineColor,
+      borderWidth: isFocused ? 1.5 : 1,
+      borderColor: isFocused ? sportColor : defaultBorderColor,
     };
   });
 
@@ -105,85 +106,80 @@ export function GlassInput({
     };
   });
 
+  const lightBg = isDark ? glassColors.black[30] : "rgba(255, 255, 255, 0.75)";
+  const lightBgWeb = isDark ? glassColors.black[30] : "rgba(255, 255, 255, 0.80)";
+
   return (
-    <View>
-      <AnimatedView style={[styles.container, underlineStyle]}>
-        {isWeb ? (
-          <View
-            style={[
-              StyleSheet.absoluteFill,
-              styles.borderRadius,
-              {
-                backgroundColor: isDark
-                  ? glassColors.black[30]
-                  : glassColors.white[50],
-                backdropFilter: `blur(${glassBlur.light}px)`,
-                WebkitBackdropFilter: `blur(${glassBlur.light}px)`,
-              } as ViewStyle,
-            ]}
-          />
-        ) : (
-          <BlurView
-            intensity={glassBlur.light}
-            tint={isDark ? "dark" : "light"}
-            experimentalBlurMethod={Platform.OS === "ios" ? "none" : "dimezisBlurView"}
-            style={[
-              StyleSheet.absoluteFill,
-              styles.borderRadius,
-              {
-                backgroundColor: isDark
-                  ? glassColors.black[20]
-                  : glassColors.white[40],
-              },
-            ]}
-          />
-        )}
-        {label && (
-          <Animated.Text
-            style={[
-              styles.floatingLabel,
-              labelAnimatedStyle,
-              labelColorStyle,
-              isRTL ? { right: glassSpacing.md } : { left: glassSpacing.md },
-            ]}
-          >
-            {label}
-          </Animated.Text>
-        )}
-        <TextInput
-          value={value}
-          placeholder={label ? undefined : placeholder}
-          placeholderTextColor={
-            isDark ? "rgba(251,251,226,0.4)" : "rgba(33,37,41,0.4)"
-          }
-          onFocus={handleFocus}
-          onBlur={handleBlur}
+    <AnimatedView style={[styles.container, borderStyle]}>
+      {isWeb ? (
+        <View
           style={[
-            styles.input,
+            StyleSheet.absoluteFill,
+            styles.borderRadius,
             {
-              color: isDark ? "#FBFBE2" : "#212529",
-              paddingTop: label ? glassSpacing.lg + 2 : glassSpacing.sm + 2,
-              textAlign: isRTL ? "right" : "left",
+              backgroundColor: lightBgWeb,
+              backdropFilter: `blur(${glassBlur.light}px)`,
+              WebkitBackdropFilter: `blur(${glassBlur.light}px)`,
+            } as ViewStyle,
+          ]}
+        />
+      ) : (
+        <BlurView
+          intensity={glassBlur.light}
+          tint={isDark ? "dark" : "light"}
+          experimentalBlurMethod={Platform.OS === "ios" ? "none" : "dimezisBlurView"}
+          style={[
+            StyleSheet.absoluteFill,
+            styles.borderRadius,
+            {
+              backgroundColor: lightBg,
             },
           ]}
-          {...rest}
         />
-      </AnimatedView>
-    </View>
+      )}
+      {label && (
+        <Animated.Text
+          style={[
+            styles.floatingLabel,
+            labelAnimatedStyle,
+            labelColorStyle,
+            isRTL ? { right: glassSpacing.md } : { left: glassSpacing.md },
+          ]}
+        >
+          {label}
+        </Animated.Text>
+      )}
+      <TextInput
+        value={value}
+        placeholder={label ? undefined : placeholder}
+        placeholderTextColor={
+          isDark ? "rgba(251,251,226,0.45)" : "rgba(33,37,41,0.45)"
+        }
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        style={[
+          styles.input,
+          {
+            color: isDark ? "#FBFBE2" : "#212529",
+            paddingTop: label ? glassSpacing.lg + 2 : glassSpacing.sm + 2,
+            textAlign: isRTL ? "right" : "left",
+          },
+        ]}
+        {...rest}
+      />
+    </AnimatedView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    borderTopStartRadius: glassRadius.md,
-    borderTopEndRadius: glassRadius.md,
+    borderRadius: glassRadius.md,
     overflow: "hidden",
     position: "relative",
     minHeight: 56,
   },
   borderRadius: {
-    borderTopStartRadius: glassRadius.md,
-    borderTopEndRadius: glassRadius.md,
+    borderRadius: glassRadius.md,
     overflow: "hidden",
   },
   input: {
