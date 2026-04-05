@@ -6,8 +6,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useFocusEffect } from "expo-router";
-import React, { useCallback } from "react";
-import { Dimensions, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useCallback, useState } from "react";
+import { ActivityIndicator, Dimensions, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Line, Polygon, Stop, Text as SvgText } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -139,17 +139,61 @@ export default function ProfileScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { user, logout, matches, refreshProfile, refreshMatches } = useApp();
+  const [loadError, setLoadError] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
-      refreshProfile().catch(() => {});
-      refreshMatches().catch(() => {});
+      setLoadError(false);
+      setIsLoading(true);
+      Promise.all([
+        refreshProfile().catch(() => { setLoadError(true); }),
+        refreshMatches().catch(() => {}),
+      ]).finally(() => setIsLoading(false));
     }, [refreshProfile, refreshMatches])
   );
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 84 : insets.bottom + 60;
 
-  if (!user) return null;
+  if (!user && isLoading) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
+  if (!user && loadError) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 16, paddingHorizontal: 32 }}>
+        <Ionicons name="cloud-offline-outline" size={52} color={colors.mutedForeground} />
+        <Text style={{ fontSize: 18, fontFamily: "Cairo_700Bold", color: colors.onSurface, textAlign: "center" }}>
+          تعذّر تحميل الملف الشخصي
+        </Text>
+        <Text style={{ fontSize: 14, fontFamily: "Cairo_400Regular", color: colors.mutedForeground, textAlign: "center" }}>
+          تحقق من اتصالك بالإنترنت وحاول مجدداً
+        </Text>
+        <Pressable
+          style={[neu.raisedSm, { backgroundColor: colors.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 24 }]}
+          onPress={() => {
+            setLoadError(false);
+            setIsLoading(true);
+            refreshProfile().catch(() => setLoadError(true)).finally(() => setIsLoading(false));
+          }}
+        >
+          <Text style={{ fontSize: 15, fontFamily: "Cairo_700Bold", color: "#fff" }}>إعادة المحاولة</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (!user) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
 
   const recentMatches = matches
     .filter((m) => m.joinedByCurrentUser)

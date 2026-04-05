@@ -4,8 +4,9 @@ import { neu, BG } from "@/constants/neu";
 import { GlassScreenHeader } from "@/components/glass/GlassScreenHeader";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Animated,
   Platform,
@@ -95,13 +96,15 @@ export default function NotificationsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { notifications, refreshNotifications, markNotificationRead, markAllNotificationsRead, clearAllNotifications } = useApp();
+  const [isLoading, setIsLoading] = useState(true);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 34 : insets.bottom;
   const unread = notifications.filter((n) => !n.isRead).length;
   const sections = groupNotifications(notifications);
 
   useEffect(() => {
-    refreshNotifications();
+    setIsLoading(true);
+    refreshNotifications().finally(() => setIsLoading(false));
   }, []);
 
   return (
@@ -150,7 +153,11 @@ export default function NotificationsScreen() {
         </View>
       </GlassScreenHeader>
 
-      {notifications.length === 0 ? (
+      {isLoading ? (
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : notifications.length === 0 ? (
         <EmptyState colors={colors} />
       ) : (
         <SectionList
