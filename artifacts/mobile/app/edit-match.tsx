@@ -392,28 +392,33 @@ export default function EditMatchScreen() {
             </View>
           )}
 
-          <View style={{ gap: 6 }}>
-            <Text style={[styles.label, { color: colors.onSurface }]}>مستوى اللاعب (اختياري)</Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <View style={{ gap: 8 }}>
+            <Text style={[styles.label, { color: colors.onSurface }]}>مستوى اللاعب</Text>
+            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
               {([
-                { key: "beginner", label: "مبتدئ" },
-                { key: "intermediate", label: "متوسط" },
-                { key: "advanced", label: "متقدم" },
-                { key: "professional", label: "احترافي" },
-              ] as const).map((item) => (
-                <Pressable
-                  key={item.key}
-                  style={[
-                    styles.timeChip,
-                    skillLevel === item.key
-                      ? { backgroundColor: sc }
-                      : [neu.raisedSm, { backgroundColor: colors.surfaceContainerHigh }],
-                  ]}
-                  onPress={() => setSkillLevel(skillLevel === item.key ? null : item.key)}
-                >
-                  <Text style={[styles.timeText, { color: skillLevel === item.key ? "#fff" : colors.onSurfaceVariant }]}>{item.label}</Text>
-                </Pressable>
-              ))}
+                { key: null, label: "كل المستويات", icon: "🎯" },
+                { key: "beginner" as const, label: "مبتدئ", icon: "🌱" },
+                { key: "intermediate" as const, label: "متوسط", icon: "⚡" },
+                { key: "advanced" as const, label: "متقدم", icon: "🏆" },
+                { key: "professional" as const, label: "احترافي", icon: "⭐" },
+              ] as { key: "beginner" | "intermediate" | "advanced" | "professional" | null; label: string; icon: string }[]).map((lvl) => {
+                const isSelected = skillLevel === lvl.key;
+                return (
+                  <Pressable
+                    key={String(lvl.key)}
+                    style={[
+                      styles.skillChip,
+                      isSelected
+                        ? { backgroundColor: withAlpha(sc, 0.15), borderColor: sc, borderWidth: 1.5 }
+                        : { backgroundColor: colors.surfaceContainerHigh },
+                    ]}
+                    onPress={() => setSkillLevel(lvl.key)}
+                  >
+                    <Text style={styles.skillChipEmoji}>{lvl.icon}</Text>
+                    <Text style={[styles.skillChipText, { color: isSelected ? sc : colors.onSurface }]}>{lvl.label}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
 
@@ -505,4 +510,8 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   fixedBadgeText: { fontSize: 14, fontFamily: "Cairo_600SemiBold" },
+
+  skillChip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18 },
+  skillChipEmoji: { fontSize: 15 },
+  skillChipText: { fontSize: 13, fontFamily: "Cairo_700Bold" },
 });

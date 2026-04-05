@@ -761,30 +761,33 @@ export default function CreateMatchScreen() {
                 </View>
 
                 <View style={{ gap: 8 }}>
-                  <Text style={[styles.sectionLabel, { color: colors.onSurface }]}>مستوى اللاعب (اختياري)</Text>
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                  <Text style={[styles.sectionLabel, { color: colors.onSurface }]}>مستوى اللاعب</Text>
+                  <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
                     {([
-                      { key: "beginner", label: "مبتدئ" },
-                      { key: "intermediate", label: "متوسط" },
-                      { key: "advanced", label: "متقدم" },
-                      { key: "professional", label: "احترافي" },
-                    ] as const).map((item) => (
-                      <Pressable
-                        key={item.key}
-                        style={[
-                          styles.timeChip,
-                          skillLevel === item.key
-                            ? { backgroundColor: accentColor }
-                            : [neu.raisedSm, { backgroundColor: colors.surfaceContainerHigh }],
-                        ]}
-                        onPress={() => {
-                          setSkillLevel(skillLevel === item.key ? null : item.key);
-                          Haptics.selectionAsync();
-                        }}
-                      >
-                        <Text style={[styles.timeText, { color: skillLevel === item.key ? "#fff" : colors.onSurfaceVariant }]}>{item.label}</Text>
-                      </Pressable>
-                    ))}
+                      { key: null, label: "كل المستويات", icon: "🎯" },
+                      { key: "beginner" as const, label: "مبتدئ", icon: "🌱" },
+                      { key: "intermediate" as const, label: "متوسط", icon: "⚡" },
+                      { key: "advanced" as const, label: "متقدم", icon: "🏆" },
+                      { key: "professional" as const, label: "احترافي", icon: "⭐" },
+                    ] as { key: "beginner" | "intermediate" | "advanced" | "professional" | null; label: string; icon: string }[]).map((lvl) => {
+                      const isSelected = skillLevel === lvl.key;
+                      return (
+                        <Pressable
+                          key={String(lvl.key)}
+                          style={[
+                            styles.skillChip,
+                            isSelected
+                              ? [neu.inset, { backgroundColor: withAlpha(accentColor, 0.15), borderColor: accentColor, borderWidth: 1.5 }]
+                              : [neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }],
+                          ]}
+                          onPress={() => { setSkillLevel(lvl.key); Haptics.selectionAsync(); }}
+                        >
+                          <Text style={styles.skillChipEmoji}>{lvl.icon}</Text>
+                          <Text style={[styles.skillChipText, { color: isSelected ? accentColor : colors.onSurface }]}>{lvl.label}</Text>
+                          {isSelected && <Ionicons name="checkmark-circle" size={14} color={accentColor} />}
+                        </Pressable>
+                      );
+                    })}
                   </View>
                 </View>
 
@@ -891,6 +894,12 @@ export default function CreateMatchScreen() {
                       </Text>
                       <Text style={[styles.summaryKey, { color: colors.mutedForeground }]}>إجمالي القطة</Text>
                     </View>
+                    <View style={styles.summaryRow}>
+                      <Text style={[styles.summaryVal, { color: colors.onSurface }]}>
+                        {skillLevel === "beginner" ? "مبتدئ 🌱" : skillLevel === "intermediate" ? "متوسط ⚡" : skillLevel === "advanced" ? "متقدم 🏆" : skillLevel === "professional" ? "احترافي ⭐" : "كل المستويات 🎯"}
+                      </Text>
+                      <Text style={[styles.summaryKey, { color: colors.mutedForeground }]}>مستوى اللاعب</Text>
+                    </View>
                     {selectedGroup && (
                       <View style={styles.summaryRow}>
                         <Text style={[styles.summaryVal, { color: colors.onSurface }]}>{selectedGroup.name}</Text>
@@ -994,6 +1003,10 @@ const styles = StyleSheet.create({
   fixedPlayersInfo: { flex: 1, alignItems: "flex-end", gap: 2 },
   fixedPlayersTitle: { fontSize: 15, fontFamily: "Cairo_700Bold" },
   fixedPlayersDesc: { fontSize: 12, fontFamily: "Cairo_400Regular", textAlign: "right", lineHeight: 20 },
+
+  skillChip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18 },
+  skillChipEmoji: { fontSize: 15 },
+  skillChipText: { fontSize: 13, fontFamily: "Cairo_700Bold" },
 
   groupsRow: { flexDirection: "row", gap: 10, flexWrap: "wrap" },
   groupChip: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18 },
