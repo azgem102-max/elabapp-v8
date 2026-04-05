@@ -144,6 +144,7 @@ export default function OtpScreen() {
   }, [countdown]);
 
   const autoVerifyRef = useRef(false);
+  const verifyInFlightRef = useRef(false);
 
   function handleChange(val: string, idx: number) {
     const digits = val.replace(/[^0-9]/g, "");
@@ -186,7 +187,8 @@ export default function OtpScreen() {
   }
 
   async function handleVerify() {
-    if (!isComplete || loading) return;
+    if (!isComplete || loading || verifyInFlightRef.current) return;
+    verifyInFlightRef.current = true;
     setLoading(true);
     setError("");
     try {
@@ -245,6 +247,7 @@ export default function OtpScreen() {
       setTimeout(() => refs[0].current?.focus(), 50);
     } finally {
       setLoading(false);
+      verifyInFlightRef.current = false;
     }
   }
 
