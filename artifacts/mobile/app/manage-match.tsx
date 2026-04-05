@@ -349,8 +349,9 @@ export default function ManageMatchScreen() {
   const sessionLabel = match.sessionType === "training" ? "التمرين" : "المباراة";
   const paidPlayers = match.players.filter((p) => p.paymentStatus === "paid").length;
   const presentPlayers = match.players.filter((p) => p.attendance === "present").length;
+  const totalMatchBudget = Math.round(match.maxPlayers * match.cost * 100) / 100;
   const totalCollected = Math.round(paidPlayers * match.cost * 100) / 100;
-  const totalExpected = Math.round(match.players.length * match.cost * 100) / 100;
+  const totalExpected = totalMatchBudget;
   const totalRemaining = Math.round((totalExpected - totalCollected) * 100) / 100;
   const collectionPct = totalExpected > 0 ? totalCollected / totalExpected : 0;
   const attendancePct = match.players.length > 0 ? presentPlayers / match.players.length : 0;

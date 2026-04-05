@@ -156,9 +156,10 @@ async function buildMatchDetails(match: typeof matchesTable.$inferSelect, curren
   const costPerPlayer = match.cost;
   const paidCount = playerRows.filter((r) => r.paid).length;
   const totalCollected = Math.round(paidCount * costPerPlayer * 100) / 100;
-  const totalExpected = Math.round(playerRows.length * costPerPlayer * 100) / 100;
+  const totalMatchBudget = Math.round(match.maxPlayers * costPerPlayer * 100) / 100;
+  const totalExpected = totalMatchBudget;
 
-  return { ...summary, players, costPerPlayer, totalCollected, totalExpected, paidCount };
+  return { ...summary, players, costPerPlayer, totalCollected, totalExpected, totalMatchBudget, paidCount };
 }
 
 function extractUserId(req: Request): string | undefined {

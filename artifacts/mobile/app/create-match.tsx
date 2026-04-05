@@ -176,7 +176,7 @@ export default function CreateMatchScreen() {
   const [showVenueSuggestions, setShowVenueSuggestions] = useState(false);
   const [matchFormat, setMatchFormat] = useState<"single" | "double">("double");
   const [maxPlayers, setMaxPlayers] = useState(10);
-  const [cost, setCost] = useState("50");
+  const [totalCost, setTotalCost] = useState("500");
   const [skillLevel, setSkillLevel] = useState<"beginner" | "intermediate" | "advanced" | "professional" | null>(null);
   const [selectedGroupId, setSelectedGroupId] = useState<string | undefined>(initialGroupId);
   const [venueUrlError, setVenueUrlError] = useState("");
@@ -259,7 +259,7 @@ export default function CreateMatchScreen() {
       setVenueUrlError("");
     }
     if (currentStep === 3) {
-      if (isNaN(Number(cost)) || Number(cost) < 0) e.cost = "أدخل مبلغ صحيح";
+      if (isNaN(Number(totalCost)) || Number(totalCost) < 0) e.cost = "أدخل مبلغ صحيح";
       if (!isPublic && !selectedGroupId) e.group = "يجب اختيار مجموعة للمباراة الخاصة";
     }
     setErrors(e);
@@ -270,7 +270,7 @@ export default function CreateMatchScreen() {
     const e: Record<string, string> = {};
     if (!title.trim()) e.title = "أدخل عنوان المباراة";
     if (!venue.trim()) e.venue = "أدخل اسم الملعب";
-    if (isNaN(Number(cost)) || Number(cost) < 0) e.cost = "أدخل مبلغ صحيح";
+    if (isNaN(Number(totalCost)) || Number(totalCost) < 0) e.cost = "أدخل مبلغ صحيح";
     if (!isPublic && !selectedGroupId) e.group = "يجب اختيار مجموعة للمباراة الخاصة";
     if (!isValidUrl(venueUrl)) {
       setVenueUrlError("رابط غير صحيح، تأكد من أنه يبدأ بـ https://");
@@ -303,6 +303,8 @@ export default function CreateMatchScreen() {
     setSubmitting(true);
     setSubmitError("");
     const effectiveMaxPlayers = isPadelOrTennis ? (matchFormat === "single" ? 2 : 4) : (sport === "football" ? maxPlayers : 4);
+    const totalCostNum = Number(totalCost) || 0;
+    const costPerPlayer = effectiveMaxPlayers > 0 ? Math.round((totalCostNum / effectiveMaxPlayers) * 100) / 100 : 0;
     try {
       const newId = await createMatch({
         title: title.trim(),
@@ -312,7 +314,7 @@ export default function CreateMatchScreen() {
         venue,
         location: venueUrl.trim() || undefined,
         maxPlayers: effectiveMaxPlayers,
-        cost: Number(cost),
+        cost: costPerPlayer,
         isPublic,
         organizerId: user?.id ?? "currentUser",
         organizerName: user?.nickname ?? "مجهول",
@@ -792,9 +794,9 @@ export default function CreateMatchScreen() {
                 </View>
 
                 <SoftInput
-                  label="التكلفة لكل لاعب (ر.س)"
-                  value={cost}
-                  onChangeText={setCost}
+                  label="التكلفة الإجمالية للمباراة (ر.س)"
+                  value={totalCost}
+                  onChangeText={setTotalCost}
                   onChangeValidate={(v) => {
                     if (!isNaN(Number(v)) && Number(v) >= 0) {
                       setErrors((e) => ({ ...e, cost: "" }));
@@ -803,7 +805,7 @@ export default function CreateMatchScreen() {
                     }
                   }}
                   onBlurValidate={() => {
-                    if (isNaN(Number(cost)) || Number(cost) < 0) {
+                    if (isNaN(Number(totalCost)) || Number(totalCost) < 0) {
                       setErrors((e) => ({ ...e, cost: "أدخل مبلغ صحيح" }));
                     }
                   }}
@@ -890,9 +892,19 @@ export default function CreateMatchScreen() {
                     </View>
                     <View style={styles.summaryRow}>
                       <Text style={[styles.summaryVal, { color: accentColor }]}>
-                        {(() => { const p = isPadelOrTennis ? (matchFormat === "single" ? 2 : 4) : (sport === "football" ? maxPlayers : 4); return `${p} × ${cost || 0} = ${p * Number(cost || 0)} ر.س`; })()}
+                        {Number(totalCost) || 0} ر.س
                       </Text>
                       <Text style={[styles.summaryKey, { color: colors.mutedForeground }]}>إجمالي القطة</Text>
+                    </View>
+                    <View style={styles.summaryRow}>
+                      <Text style={[styles.summaryVal, { color: accentColor }]}>
+                        {(() => {
+                          const p = isPadelOrTennis ? (matchFormat === "single" ? 2 : 4) : (sport === "football" ? maxPlayers : 4);
+                          const share = p > 0 ? Math.round((Number(totalCost) || 0) / p * 100) / 100 : 0;
+                          return `${share} ر.س`;
+                        })()}
+                      </Text>
+                      <Text style={[styles.summaryKey, { color: colors.mutedForeground }]}>حصة كل لاعب</Text>
                     </View>
                     <View style={styles.summaryRow}>
                       <Text style={[styles.summaryVal, { color: colors.onSurface }]}>

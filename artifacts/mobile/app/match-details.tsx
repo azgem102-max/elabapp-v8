@@ -243,8 +243,9 @@ export default function MatchDetailsScreen() {
   const isFull = match.players.length >= match.maxPlayers;
   const paidPlayers = match.players.filter((p) => p.paymentStatus === "paid").length;
   const costPerPlayer = match.cost;
+  const totalMatchBudget = Math.round(match.maxPlayers * costPerPlayer * 100) / 100;
   const totalCollected = Math.round(paidPlayers * costPerPlayer * 100) / 100;
-  const totalExpected = Math.round(match.players.length * costPerPlayer * 100) / 100;
+  const totalExpected = totalMatchBudget;
   const sessionLabel = match.sessionType === "training" ? "تمرين" : "مباراة";
 
   const heroColor = sc;
