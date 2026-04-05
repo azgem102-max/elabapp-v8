@@ -140,7 +140,7 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { user, logout, matches, refreshProfile, refreshMatches } = useApp();
   const [loadError, setLoadError] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   useFocusEffect(
     useCallback(() => {
@@ -189,8 +189,27 @@ export default function ProfileScreen() {
 
   if (!user) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator size="large" color={colors.primary} />
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 16, paddingHorizontal: 32 }}>
+        <Ionicons name="person-circle-outline" size={64} color={colors.mutedForeground} />
+        <Text style={{ fontSize: 18, fontFamily: "Cairo_700Bold", color: colors.onSurface, textAlign: "center" }}>
+          تعذّر تحميل الملف الشخصي
+        </Text>
+        <Text style={{ fontSize: 14, fontFamily: "Cairo_400Regular", color: colors.mutedForeground, textAlign: "center" }}>
+          تحقق من اتصالك بالإنترنت وحاول مجدداً
+        </Text>
+        <Pressable
+          style={[neu.raisedSm, { backgroundColor: colors.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 24 }]}
+          onPress={() => {
+            setLoadError(false);
+            setIsLoading(true);
+            Promise.all([
+              refreshProfile().catch(() => setLoadError(true)),
+              refreshMatches().catch(() => {}),
+            ]).finally(() => setIsLoading(false));
+          }}
+        >
+          <Text style={{ fontSize: 15, fontFamily: "Cairo_700Bold", color: "#fff" }}>إعادة المحاولة</Text>
+        </Pressable>
       </View>
     );
   }

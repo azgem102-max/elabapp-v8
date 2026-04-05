@@ -441,14 +441,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [isOnboarded]);
 
   const refreshProfile = useCallback(async () => {
-    const res = await api.getProfile();
-    setUserState((prev) => {
-      if (!prev) return prev;
-      const updated = hydrateUserFromProfile(prev, res.user);
-      persist({ user: updated });
-      return updated;
-    });
-  }, [persist]);
+    try {
+      const res = await api.getProfile();
+      setUserState((prev) => {
+        if (!prev) return prev;
+        const updated = hydrateUserFromProfile(prev, res.user);
+        persist({ user: updated });
+        return updated;
+      });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        await handleUnauthorized();
+        return;
+      }
+      throw err;
+    }
+  }, [persist, handleUnauthorized]);
 
   const setUser = useCallback((u: Player) => {
     setUserState(u);
