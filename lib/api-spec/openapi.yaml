@@ -613,6 +613,156 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /matches/{id}/invite-link:
+    post:
+      operationId: createMatchInviteLink
+      tags: [matches]
+      summary: Create an invite link for a match (organizer only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Invite link token created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteLinkResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Not the organizer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Match not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /groups/{id}/invite-link:
+    post:
+      operationId: createGroupInviteLink
+      tags: [groups]
+      summary: Create an invite link for a group (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Invite link token created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteLinkResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Not the admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Group not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /invites/{token}:
+    get:
+      operationId: getInvite
+      tags: [matches, groups]
+      summary: Get invite details by token
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Invite details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteInfoResponse"
+        "404":
+          description: Invite not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "410":
+          description: Invite expired or revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /invites/{token}/accept:
+    post:
+      operationId: acceptInvite
+      tags: [matches, groups]
+      summary: Accept an invite link (join match or group)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Joined successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcceptInviteResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Invite not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Match is full or scheduling conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "410":
+          description: Invite expired or revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /groups/{id}/leave:
     post:
       operationId: leaveGroup
@@ -1194,3 +1344,100 @@ components:
       required:
         - success
         - error
+    InviteLinkResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        token:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+        - success
+        - token
+        - expiresAt
+    InviteInfoResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        invite:
+          type: object
+          properties:
+            targetType:
+              type: string
+              enum: [match, group]
+            match:
+              type: object
+              nullable: true
+              properties:
+                id:
+                  type: string
+                title:
+                  type: string
+                sport:
+                  type: string
+                date:
+                  type: string
+                time:
+                  type: string
+                venue:
+                  type: string
+                maxPlayers:
+                  type: integer
+                playerCount:
+                  type: integer
+                organizerName:
+                  type: string
+                isPublic:
+                  type: boolean
+                isJoined:
+                  type: boolean
+            group:
+              type: object
+              nullable: true
+              properties:
+                id:
+                  type: string
+                name:
+                  type: string
+                sport:
+                  type: string
+                description:
+                  type: string
+                memberCount:
+                  type: integer
+                adminName:
+                  type: string
+                isPublic:
+                  type: boolean
+                isJoined:
+                  type: boolean
+          required:
+            - targetType
+      required:
+        - success
+        - invite
+    AcceptInviteResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        alreadyMember:
+          type: boolean
+        groupId:
+          type: string
+          nullable: true
+        matchId:
+          type: string
+          nullable: true
+        memberCount:
+          type: integer
+          nullable: true
+        playerCount:
+          type: integer
+          nullable: true
+      required:
+        - success

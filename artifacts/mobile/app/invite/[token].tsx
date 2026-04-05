@@ -336,10 +336,19 @@ export default function InviteScreen() {
         ) : null}
 
         {!user ? (
-          <View style={[styles.loginBanner, { backgroundColor: colors.warning + "18", borderRadius: 14 }]}>
-            <Ionicons name="person-outline" size={16} color={colors.warning} />
-            <Text style={[styles.loginBannerText, { color: colors.warning }]}>يرجى تسجيل الدخول لقبول الدعوة</Text>
-          </View>
+          <>
+            <View style={[styles.loginBanner, { backgroundColor: colors.warning + "18", borderRadius: 14 }]}>
+              <Ionicons name="person-outline" size={16} color={colors.warning} />
+              <Text style={[styles.loginBannerText, { color: colors.warning }]}>يرجى تسجيل الدخول لقبول الدعوة</Text>
+            </View>
+            <Pressable
+              style={[styles.acceptBtn, { backgroundColor: colors.primary }]}
+              onPress={() => router.push({ pathname: "/phone" as RelativePathString })}
+            >
+              <Ionicons name="log-in-outline" size={18} color="#fff" />
+              <Text style={styles.acceptBtnText}>تسجيل الدخول</Text>
+            </Pressable>
+          </>
         ) : null}
 
         {!isAlreadyMember && user && !isMatchFull ? (
