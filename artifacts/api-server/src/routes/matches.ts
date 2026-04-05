@@ -17,7 +17,8 @@ function getParam(param: string | string[]): string {
   return Array.isArray(param) ? param[0]! : param;
 }
 
-async function computeMatchStatus(date: string, time: string): Promise<"upcoming" | "today" | "completed"> {
+async function computeMatchStatus(date: string, time: string, storedStatus?: string | null): Promise<"upcoming" | "today" | "completed"> {
+  if (storedStatus === "completed") return "completed";
   const matchDate = new Date(`${date}T${time}:00`);
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -51,7 +52,7 @@ async function buildMatchSummary(match: typeof matchesTable.$inferSelect, curren
   const attended = externalRows.filter((r) => r.attended).length;
   const reliability = joined > 0 ? Math.round((attended / joined) * 100) : null;
 
-  const status = await computeMatchStatus(match.date, match.time);
+  const status = await computeMatchStatus(match.date, match.time, match.status);
 
   const joinedByCurrentUser = currentUserId
     ? playerRows.some((p) => p.userId === currentUserId)
@@ -1001,6 +1002,7 @@ router.patch("/matches/:id", requireAuth, async (req: AuthRequest, res: Response
     cost: z.number().min(0, "التكلفة يجب أن تكون 0 أو أكثر").max(100000, "التكلفة تجاوزت الحد الأقصى").optional(),
     maxPlayers: z.number().int().min(2, "الحد الأدنى للاعبين هو 2").max(100, "الحد الأقصى للاعبين هو 100").optional(),
     description: z.string().max(500).nullable().optional(),
+    status: z.enum(["completed"]).optional(),
   }).strict();
 
   const parsed = updateMatchSchema.safeParse(req.body ?? {});
@@ -1028,6 +1030,7 @@ router.patch("/matches/:id", requireAuth, async (req: AuthRequest, res: Response
   }
   if (body.location !== undefined) updateData.location = body.location || "";
   if (body.description !== undefined) updateData.description = body.description || null;
+  if (body.status === "completed") updateData.status = "completed";
 
   if (Object.keys(updateData).length === 0) {
     res.status(400).json({ success: false, error: "لا توجد بيانات للتحديث" });

@@ -230,6 +230,7 @@ export default function ManageMatchScreen() {
   const [selectedDate, setSelectedDate] = useState<number | null>(null);
   const [maxPlayers, setMaxPlayers] = useState(10);
   const [saving, setSaving] = useState(false);
+  const [completing, setCompleting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [showVenueSuggestions, setShowVenueSuggestions] = useState(false);
 
@@ -413,6 +414,31 @@ export default function ManageMatchScreen() {
     );
   }
 
+  async function handleCompleteMatch() {
+    Alert.alert(
+      `إنهاء ${sessionLabel}`,
+      `هل أنت متأكد من إنهاء هذا ال${sessionLabel}؟ سيتم تغيير حالته إلى "مكتمل".`,
+      [
+        { text: "تراجع", style: "cancel" },
+        {
+          text: "إنهاء", style: "destructive", onPress: async () => {
+            if (completing) return;
+            setCompleting(true);
+            try {
+              await api.completeMatch(match!.id);
+              await refreshMatches();
+              router.replace({ pathname: "/post-match-rating", params: { id: match!.id } });
+            } catch {
+              showToast("تعذّر إنهاء المباراة", "error");
+            } finally {
+              setCompleting(false);
+            }
+          },
+        },
+      ]
+    );
+  }
+
   const TABS: { key: Tab; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
     { key: "players", label: "اللاعبون", icon: "people-outline" },
     { key: "gatta", label: "الغطّة", icon: "wallet-outline" },
@@ -565,6 +591,24 @@ export default function ManageMatchScreen() {
                 </View>
               )}
             </SurfaceCard>
+
+            {match.status !== "completed" && (
+              <Pressable
+                style={[
+                  styles.completeMatchBtn,
+                  { backgroundColor: "#22C55E", opacity: completing ? 0.7 : 1 },
+                ]}
+                onPress={handleCompleteMatch}
+                disabled={completing}
+              >
+                {completing ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <Ionicons name="flag-outline" size={20} color="#fff" />
+                )}
+                <Text style={styles.completeMatchBtnText}>إنهاء {sessionLabel}</Text>
+              </Pressable>
+            )}
           </View>
         )}
 
@@ -984,6 +1028,9 @@ const styles = StyleSheet.create({
   cancelBtn: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 16, paddingHorizontal: 16, borderRadius: 16, borderWidth: 1 },
   cancelBtnTitle: { fontSize: 15, fontFamily: "Cairo_700Bold" },
   cancelBtnSub: { fontSize: 12, fontFamily: "Cairo_400Regular" },
+
+  completeMatchBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingVertical: 16, borderRadius: 24, marginTop: 4 },
+  completeMatchBtnText: { color: "#fff", fontSize: 16, fontFamily: "Cairo_700Bold" },
 
   toast: {
     position: "absolute", bottom: 30, left: 20, right: 20,

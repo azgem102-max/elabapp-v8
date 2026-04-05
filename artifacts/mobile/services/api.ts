@@ -244,6 +244,12 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
+  completeMatch: (id: string) =>
+    apiFetch<{ success: boolean; match: ApiMatch }>(`/matches/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: "completed" }),
+    }),
+
   removeMatchPlayer: (matchId: string, playerId: string) =>
     apiFetch<{ success: boolean; playerCount: number }>(`/matches/${matchId}/players/${playerId}`, {
       method: "DELETE",
