@@ -430,7 +430,11 @@ export default function ExploreScreen() {
         if (visibilityFilter === "private") return isPrivateMatch(m);
         return true;
       })
-      .filter((m) => !search.trim() || m.title.includes(search) || m.venue.includes(search));
+      .filter((m) => {
+        const q = search.trim().toLowerCase();
+        if (!q) return true;
+        return m.title.toLowerCase().includes(q) || m.venue.toLowerCase().includes(q);
+      });
 
     if (isUsingLocal) {
       if (sportFilter !== "all") {

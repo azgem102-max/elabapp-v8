@@ -241,7 +241,7 @@ export function FilterBottomSheet({ visible, filters, onChange, onClose }: Filte
                 style={[
                   styles.optionRow,
                   filters.hasSpots
-                    ? [neu.inset, { backgroundColor: colors.successContainer ?? (colors.success + "18") }]
+                    ? [neu.inset, { backgroundColor: (colors as unknown as Record<string, string>)["successContainer"] ?? (colors.success + "18") }]
                     : [neu.raisedSm, { backgroundColor: colors.surfaceContainerLow }],
                 ]}
                 onPress={toggleHasSpots}
