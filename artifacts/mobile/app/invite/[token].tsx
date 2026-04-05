@@ -88,6 +88,18 @@ export default function InviteScreen() {
     }).finally(() => setLoading(false));
   }, [token]);
 
+  async function refetchInvite() {
+    if (!token) return;
+    try {
+      const res = await api.getInvite(token);
+      if (res.success && res.invite.targetType === "group" && res.invite.group) {
+        setInviteData({ targetType: "group", info: res.invite.group as InviteGroupInfo });
+      } else if (res.success && res.invite.targetType === "match" && res.invite.match) {
+        setInviteData({ targetType: "match", info: res.invite.match as InviteMatchInfo });
+      }
+    } catch { }
+  }
+
   async function handleAccept() {
     if (!token || !inviteData) return;
     setAccepting(true);
@@ -97,6 +109,7 @@ export default function InviteScreen() {
         setAccepted(true);
       } else {
         setError(result.error ?? "فشل قبول الدعوة، يرجى المحاولة مجدداً");
+        await refetchInvite();
       }
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : "فشل قبول الدعوة";
@@ -177,7 +190,7 @@ export default function InviteScreen() {
     );
   }
 
-  if (error || !inviteData) {
+  if (!inviteData) {
     return (
       <View style={[styles.container, { backgroundColor: "transparent", alignItems: "center", justifyContent: "center", gap: 16, paddingHorizontal: 24 }]}>
         <View style={[styles.errorIcon, { backgroundColor: colors.destructive + "18" }]}>
@@ -201,6 +214,7 @@ export default function InviteScreen() {
   const groupInfo = isGroup ? (inviteData.info as InviteGroupInfo) : null;
   const matchInfo = !isGroup ? (inviteData.info as InviteMatchInfo) : null;
   const isAlreadyMember = inviteData.info.isJoined;
+  const isMatchFull = !isGroup && matchInfo != null && matchInfo.playerCount >= matchInfo.maxPlayers;
 
   return (
     <View style={[styles.container, { backgroundColor: "transparent" }]}>
@@ -305,6 +319,22 @@ export default function InviteScreen() {
           </View>
         ) : null}
 
+        {isMatchFull && !isAlreadyMember ? (
+          <View style={[styles.alreadyMemberBanner, { backgroundColor: colors.destructive + "18" }]}>
+            <Ionicons name="lock-closed-outline" size={18} color={colors.destructive} />
+            <Text style={[styles.alreadyMemberText, { color: colors.destructive }]}>
+              المباراة مكتملة — لا توجد أماكن متاحة
+            </Text>
+          </View>
+        ) : null}
+
+        {error ? (
+          <View style={[styles.alreadyMemberBanner, { backgroundColor: colors.destructive + "18" }]}>
+            <Ionicons name="alert-circle-outline" size={18} color={colors.destructive} />
+            <Text style={[styles.alreadyMemberText, { color: colors.destructive }]}>{error}</Text>
+          </View>
+        ) : null}
+
         {!user ? (
           <View style={[styles.loginBanner, { backgroundColor: colors.warning + "18", borderRadius: 14 }]}>
             <Ionicons name="person-outline" size={16} color={colors.warning} />
@@ -312,7 +342,7 @@ export default function InviteScreen() {
           </View>
         ) : null}
 
-        {!isAlreadyMember && user ? (
+        {!isAlreadyMember && user && !isMatchFull ? (
           <Pressable
             style={[styles.acceptBtn, { backgroundColor: accepting ? colors.primary + "80" : colors.primary }]}
             onPress={handleAccept}
